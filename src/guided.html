@@ -1,0 +1,35 @@
+            <!-- Treino do dia guiado + sequência de dias -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-emerald-500/30 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1.5 min-w-0">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-bold"><i class="fa-solid fa-person-walking-arrow-right mr-1"></i>Treino de hoje</span>
+                        <h2 id="guided-day-title" class="font-display text-lg sm:text-2xl font-bold text-white">--</h2>
+                        <p id="guided-day-focus" class="text-xs text-zinc-400">--</p>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <label class="text-[11px] text-zinc-500">Dia:
+                                <select id="guided-day-select" onchange="renderGuidedCard()" class="ml-1 min-h-[34px] px-2 py-1 rounded-lg bg-forge-950 border border-white/10 text-xs text-zinc-200"></select>
+                            </label>
+                            <span id="guided-steps-count" class="text-[11px] font-mono text-zinc-500"></span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row lg:flex-col gap-2 shrink-0">
+                        <button onclick="startGuidedWorkout()" class="min-h-[50px] px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 active:from-emerald-400 text-forge-950 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/20">
+                            <i class="fa-solid fa-play"></i><span>Começar treino guiado</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 bg-forge-950/80 border border-white/10 rounded-2xl p-3">
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg"><i class="fa-solid fa-fire"></i></div>
+                        <div>
+                            <p id="streak-text" class="text-sm font-extrabold text-white">0 dias seguidos</p>
+                            <p id="streak-best" class="text-[11px] text-zinc-500">recorde: 0</p>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[10px] font-mono uppercase text-zinc-500 mb-1">Últimos 14 dias</p>
+                        <div id="streak-days" class="grid gap-1" style="grid-template-columns:repeat(14,minmax(0,1fr))"></div>
+                    </div>
+                </div>
+            </div>
+

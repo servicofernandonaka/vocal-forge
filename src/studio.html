@@ -1,0 +1,363 @@
+        <section id="view-studio" class="hidden space-y-5 sm:space-y-6">
+
+            <!-- ================= AFINADOR DE PRECISÃO ================= -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-cyan-500/30 flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-b border-white/10 pb-4">
+                    <div>
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold">Laboratório Acústico Offline</span>
+                        <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Afinador de Precisão & Vibrato</h2>
+                        <p class="text-xs text-zinc-400 mt-1">
+                            Medição em <strong class="text-zinc-200">cents</strong> (1 semitom = 100 ¢), com precisão de ~1 ¢ em nota sustentada.
+                        </p>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button id="btn-mic-toggle" onclick="toggleMicrophone()" class="flex-1 min-h-[48px] px-4 py-3 rounded-2xl bg-cyan-500 active:bg-cyan-400 text-forge-950 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-cyan-500/20">
+                            <i class="fa-solid fa-microphone"></i><span>Ativar Microfone</span>
+                        </button>
+                        <button id="btn-record" onclick="toggleRecording()" disabled class="min-h-[48px] px-4 py-3 rounded-2xl bg-forge-800 text-zinc-500 border border-white/10 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-circle"></i><span id="record-label">Gravar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Configurações (no celular ficam abaixo do afinador) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 order-2 lg:order-none">
+                    <label class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Referência</span>
+                        <select id="set-mode" onchange="onStudioSettingChange()" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-cyan-400">
+                            <option value="nearest">Nota mais próxima</option>
+                            <option value="target">Nota-alvo fixa</option>
+                        </select>
+                    </label>
+                    <label class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Nota-alvo</span>
+                        <select id="set-target" onchange="onStudioSettingChange()" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200 font-mono focus:outline-none focus:border-cyan-400"></select>
+                    </label>
+                    <label class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Tolerância</span>
+                        <select id="set-tolerance" onchange="onStudioSettingChange()" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200 font-mono focus:outline-none focus:border-cyan-400">
+                            <option value="5">±5 ¢ (mestre)</option>
+                            <option value="10">±10 ¢ (avançado)</option>
+                            <option value="20">±20 ¢ (intermediário)</option>
+                            <option value="30">±30 ¢ (iniciante)</option>
+                        </select>
+                    </label>
+                    <label class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Afinação do Lá4</span>
+                        <select id="set-a4" onchange="onStudioSettingChange()" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200 font-mono focus:outline-none focus:border-cyan-400">
+                            <option value="432">432 Hz</option>
+                            <option value="438">438 Hz</option>
+                            <option value="440">440 Hz (padrão)</option>
+                            <option value="442">442 Hz</option>
+                            <option value="444">444 Hz</option>
+                        </select>
+                    </label>
+                </div>
+
+                <!-- Leitura do afinador -->
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-stretch order-1 lg:order-none">
+                    <div class="lg:col-span-2 bg-forge-950 rounded-2xl border border-white/10 p-4 flex flex-col gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-mono text-zinc-400 uppercase" id="tuner-ref-label">Nota mais próxima</span>
+                                <div class="flex items-baseline gap-2 mt-0.5">
+                                    <span id="tuner-note" class="font-display text-5xl font-bold text-white leading-none">--</span>
+                                    <span id="tuner-note-pt" class="text-xs text-zinc-400"></span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="tuner-cents" class="font-mono text-3xl font-extrabold text-zinc-500 leading-none">±0 ¢</span>
+                                <p id="tuner-hint" class="text-[11px] font-mono text-zinc-500 mt-1">aguardando voz</p>
+                            </div>
+                        </div>
+
+                        <!-- Medidor de cents -->
+                        <div>
+                            <div class="relative h-11 rounded-xl bg-forge-900 border border-white/10 overflow-hidden" id="cents-gauge">
+                                <div id="gauge-warn-zone" class="absolute inset-y-0 bg-amber-500/10"></div>
+                                <div id="gauge-ok-zone" class="absolute inset-y-0 bg-emerald-500/25 border-x border-emerald-400/60"></div>
+                                <div class="absolute inset-y-0 left-1/2 w-px bg-white/40"></div>
+                                <div id="gauge-needle" class="absolute top-1 bottom-1 w-1.5 -ml-[3px] rounded-full bg-zinc-500 transition-[left] duration-75" style="left:50%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] font-mono text-zinc-500 mt-1 px-0.5">
+                                <span>-50 ¢ grave</span><span>0</span><span>+50 ¢ agudo</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                            <div class="bg-forge-900 rounded-lg px-2.5 py-1.5 border border-white/5">
+                                <span class="text-zinc-500">Frequência</span>
+                                <p id="tuner-freq" class="text-zinc-200 font-bold">-- Hz</p>
+                            </div>
+                            <div class="bg-forge-900 rounded-lg px-2.5 py-1.5 border border-white/5">
+                                <span class="text-zinc-500">Zona da voz</span>
+                                <p id="tuner-zone" class="text-zinc-200 font-bold">--</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[10px] font-mono">
+                                <span class="text-zinc-400">NÍVEL DO MICROFONE</span>
+                                <span id="mic-level-label" class="text-zinc-500">desligado</span>
+                            </div>
+                            <div class="w-full h-2 bg-forge-900 rounded-full overflow-hidden">
+                                <div id="live-volume-bar" class="h-full bg-cyan-400 transition-all duration-75" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico de afinação no tempo -->
+                    <div class="lg:col-span-3 bg-forge-950 rounded-2xl border border-white/10 p-3 flex flex-col gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                            <span class="text-[10px] sm:text-[11px] font-mono text-zinc-400">AFINAÇÃO AO LONGO DO TEMPO</span>
+                            <div class="flex items-center gap-1.5">
+                                <select id="set-window" onchange="onStudioSettingChange()" class="min-h-[32px] px-2 py-1 rounded-lg bg-forge-900 border border-white/10 text-[11px] text-zinc-300 font-mono">
+                                    <option value="5">5 s</option>
+                                    <option value="10">10 s</option>
+                                    <option value="20">20 s</option>
+                                </select>
+                                <select id="set-zoom" onchange="onStudioSettingChange()" class="min-h-[32px] px-2 py-1 rounded-lg bg-forge-900 border border-white/10 text-[11px] text-zinc-300 font-mono">
+                                    <option value="1">±1 semitom</option>
+                                    <option value="3">±3 semitons</option>
+                                    <option value="7">±7 semitons</option>
+                                </select>
+                                <span id="mic-status-text" class="text-[10px] font-mono text-zinc-500">MIC DESLIGADO</span>
+                            </div>
+                        </div>
+                        <canvas id="pitch-graph" class="w-full h-52 sm:h-60 rounded-xl bg-forge-900/60"></canvas>
+                        <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-mono text-zinc-400 px-1">
+                            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 mr-1 align-middle"></span>dentro da tolerância</span>
+                            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 mr-1 align-middle"></span>perto (até 2×)</span>
+                            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 mr-1 align-middle"></span>fora</span>
+                            <span><span class="inline-block w-3 h-2 bg-emerald-500/25 mr-1 align-middle"></span>faixa de tolerância</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vibrato -->
+                <div class="bg-forge-950 rounded-2xl border border-indigo-500/25 p-4 space-y-3 order-3 lg:order-none">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-wave-square text-indigo-400"></i> Análise de Vibrato & Estabilidade
+                        </h3>
+                        <span class="text-[11px] text-zinc-500">Últimos 2 s de nota sustentada. Referência: vibrato saudável ≈ 4,5–7,5 Hz.</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div class="bg-forge-900 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Velocidade</p>
+                            <p id="vib-rate" class="font-mono text-lg font-extrabold text-white">--</p>
+                        </div>
+                        <div class="bg-forge-900 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Amplitude</p>
+                            <p id="vib-extent" class="font-mono text-lg font-extrabold text-white">--</p>
+                        </div>
+                        <div class="bg-forge-900 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Regularidade</p>
+                            <p id="vib-regularity" class="font-mono text-lg font-extrabold text-white">--</p>
+                        </div>
+                        <div class="bg-forge-900 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Oscilação (desvio)</p>
+                            <p id="vib-sd" class="font-mono text-lg font-extrabold text-white">--</p>
+                        </div>
+                    </div>
+                    <div id="vib-verdict" class="rounded-xl border border-white/10 bg-forge-900/80 p-3 text-xs text-zinc-300">
+                        <strong id="vib-verdict-label" class="text-zinc-200">Aguardando nota sustentada</strong>
+                        <span id="vib-verdict-detail" class="block text-zinc-400 mt-0.5">Ative o microfone e sustente "Ô" ou "I" por 2 segundos.</span>
+                    </div>
+                </div>
+
+                <div class="bg-forge-900/90 border border-white/5 rounded-xl p-3 text-xs text-zinc-300 leading-relaxed order-4 lg:order-none">
+                    <i class="fa-solid fa-lightbulb text-amber-400 mr-1.5"></i>
+                    <span id="live-coach-tip">Use <strong>fones de ouvido</strong> sempre que for cantar junto com o piano ou o drone: assim o microfone mede só a sua voz. A afinação usa a <em>média</em> da oscilação do vibrato, que é a nota que o ouvinte percebe.</span>
+                </div>
+            </div>
+
+            <!-- ================= TREINO MEDIDO ================= -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Sessão de precisão -->
+                <div class="cyber-card rounded-3xl p-4 sm:p-5 border border-emerald-500/30 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">XP por qualidade medida</span>
+                            <h3 class="font-display text-base sm:text-lg font-bold text-white">Sessão de Precisão</h3>
+                            <p class="text-[11px] text-zinc-400">Cante escalas, vocalizes ou trechos. O XP depende da % de tempo afinado e da tolerância escolhida.</p>
+                        </div>
+                        <button id="btn-session" onclick="toggleSession()" class="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-500 active:bg-emerald-400 text-forge-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-play"></i><span>Iniciar</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
+                        <div class="bg-forge-950 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Tempo cantado</p>
+                            <p id="sess-time" class="font-mono text-base font-extrabold text-white">0,0 s</p>
+                        </div>
+                        <div class="bg-forge-950 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Afinado</p>
+                            <p id="sess-pct" class="font-mono text-base font-extrabold text-white">--</p>
+                        </div>
+                        <div class="bg-forge-950 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Desvio médio</p>
+                            <p id="sess-mad" class="font-mono text-base font-extrabold text-white">--</p>
+                        </div>
+                        <div class="bg-forge-950 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Tendência</p>
+                            <p id="sess-bias" class="font-mono text-base font-extrabold text-white">--</p>
+                        </div>
+                        <div class="bg-forge-950 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Maior trecho afinado</p>
+                            <p id="sess-hold" class="font-mono text-base font-extrabold text-white">0,0 s</p>
+                        </div>
+                        <div class="bg-forge-950 rounded-xl p-2.5 border border-white/5">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">XP previsto</p>
+                            <p id="sess-xp" class="font-mono text-base font-extrabold text-amber-400">0</p>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-zinc-500">Mínimo de 15 s cantados para pontuar. Multiplicador de rigor: ±5 ¢ ×2 • ±10 ¢ ×1,5 • ±20 ¢ ×1 • ±30 ¢ ×0,6.</p>
+                </div>
+
+                <!-- Desafio de nota sustentada -->
+                <div class="cyber-card rounded-3xl p-4 sm:p-5 border border-amber-500/30 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">Ouvir → cantar → nota</span>
+                            <h3 class="font-display text-base sm:text-lg font-bold text-white">Desafio da Nota Sustentada</h3>
+                            <p class="text-[11px] text-zinc-400">O app toca a nota-alvo, faz silêncio e mede 5 s da sua voz (o ataque inicial é ignorado). Como a referência para antes de você cantar, funciona sem fones.</p>
+                        </div>
+                        <button id="btn-challenge" onclick="startChallenge()" class="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-500 active:bg-amber-400 text-forge-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-bullseye"></i><span>Desafiar</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3 bg-forge-950 rounded-2xl border border-white/10 p-3">
+                        <div id="challenge-grade" class="w-16 h-16 shrink-0 rounded-2xl bg-forge-900 border border-white/10 flex items-center justify-center font-display text-3xl font-bold text-zinc-600">–</div>
+                        <div class="min-w-0 flex-1">
+                            <p id="challenge-status" class="text-xs font-bold text-zinc-200">Alvo: <span id="challenge-target" class="font-mono text-amber-300">--</span></p>
+                            <p id="challenge-detail" class="text-[11px] text-zinc-400 mt-0.5">Escolha a nota-alvo no seletor acima ou tocando no teclado.</p>
+                            <div class="w-full h-1.5 bg-forge-900 rounded-full overflow-hidden mt-2">
+                                <div id="challenge-progress" class="h-full bg-amber-400 transition-all" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-zinc-500">Nota S: ≥90% afinado e desvio médio ≤ metade da tolerância (+40 XP) • A ≥75% (+25) • B ≥55% (+15) • C (+5).</p>
+                    <div id="challenge-best" class="text-[11px] text-zinc-400"></div>
+                </div>
+            </div>
+
+            <!-- ================= GRAVAÇÕES ================= -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-5 border border-rose-500/30 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-wider text-rose-400 font-bold">Ouça a sua evolução</span>
+                        <h3 class="font-display text-base sm:text-lg font-bold text-white">Diário de Gravações</h3>
+                        <p class="text-[11px] text-zinc-400">Cada gravação guarda o áudio e a curva de afinação. Compare a Semana 1 com a Semana 8. Ficam salvas só neste aparelho.</p>
+                    </div>
+                    <span id="rec-storage" class="text-[10px] font-mono text-zinc-500"></span>
+                </div>
+
+                <div id="rec-player" class="hidden bg-forge-950 rounded-2xl border border-white/10 p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <p id="rec-player-title" class="text-xs font-bold text-white truncate">--</p>
+                        <button onclick="closeRecordingPlayer()" class="w-8 h-8 rounded-lg bg-forge-800 text-zinc-400 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <canvas id="rec-trace" class="w-full h-36 rounded-xl bg-forge-900/60"></canvas>
+                    <audio id="rec-audio" controls class="w-full h-10"></audio>
+                </div>
+
+                <div id="rec-list" class="space-y-2">
+                    <p class="text-xs italic text-zinc-500">Nenhuma gravação ainda. Ative o microfone e toque em <strong>Gravar</strong>.</p>
+                </div>
+            </div>
+
+            <!-- ================= TECLADO & VOCALIZES ================= -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-keyboard text-amber-400"></i> Teclado de Referência (Dó2 a Dó6)
+                        </h3>
+                        <p class="text-xs text-zinc-400">Toque numa tecla para ouvir; ela vira a nota-alvo (usada no modo <em>Nota-alvo</em>, no desafio e no drone). A tecla que você está cantando acende em azul.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="space-y-1">
+                            <span class="text-[10px] font-mono uppercase text-zinc-400 block">Tipo de voz (aprox.)</span>
+                            <select id="set-voice" onchange="onStudioSettingChange()" class="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-cyan-400"></select>
+                        </label>
+                        <button id="btn-drone" onclick="toggleDrone()" class="self-end min-h-[40px] px-3 py-2 rounded-xl bg-forge-800 text-zinc-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-infinity"></i><span>Drone do alvo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto pb-2" id="piano-scroll">
+                    <div id="piano-keys-container" class="piano-board relative h-40 select-none"></div>
+                </div>
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-mono text-zinc-400">
+                    <span><span class="inline-block w-3 h-1.5 rounded bg-cyan-400 mr-1 align-middle"></span>Grave</span>
+                    <span><span class="inline-block w-3 h-1.5 rounded bg-emerald-400 mr-1 align-middle"></span>Médio</span>
+                    <span><span class="inline-block w-3 h-1.5 rounded bg-amber-400 mr-1 align-middle"></span>Passagem</span>
+                    <span><span class="inline-block w-3 h-1.5 rounded bg-rose-500 mr-1 align-middle"></span>Agudo</span>
+                    <span id="voice-range-text" class="text-zinc-500"></span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/10 pt-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-white">Escalas Guiadas (1-2-3-4-5-4-3-2-1)</h4>
+                        <p class="text-xs text-zinc-400">Calculadas para o seu tipo de voz.</p>
+                    </div>
+                    <div class="grid grid-cols-3 sm:flex gap-1.5 sm:gap-2" id="guided-scale-buttons"></div>
+                </div>
+
+                <!-- Sequenciador de vocalizes -->
+                <div class="bg-forge-900/90 border border-cyan-500/25 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold">Sequenciador de Vocalizes (5 notas, subindo por semitons)</span>
+                            <h4 id="vocalize-range-title" class="text-xs sm:text-sm font-bold text-white">--</h4>
+                            <p class="text-[11px] text-zinc-400">Com o microfone ligado, cada nota é avaliada. <strong class="text-zinc-300">Use fones</strong>, senão o microfone capta o piano.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="vocalize-tempo-select" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200 font-mono focus:outline-none focus:border-cyan-400">
+                                <option value="520">Andamento: Lento</option>
+                                <option value="400" selected>Andamento: Médio</option>
+                                <option value="300">Andamento: Ágil</option>
+                            </select>
+                            <button id="btn-stop-vocalize" onclick="stopVocalizeSequence()" class="hidden min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-500 active:bg-rose-400 text-white text-xs font-extrabold items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-stop"></i><span>Parar</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button onclick="startFiveNoteVocalize('sovte')" class="min-h-[48px] p-2.5 rounded-xl bg-emerald-500/15 active:bg-emerald-500/30 border border-emerald-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                            <span class="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5"><i class="fa-solid fa-wind"></i>SOVTE</span>
+                            <span class="text-[10px] text-zinc-400">Vibração / "V" / "Z"</span>
+                        </button>
+                        <button onclick="startFiveNoteVocalize('mum')" class="min-h-[48px] p-2.5 rounded-xl bg-cyan-500/15 active:bg-cyan-500/30 border border-cyan-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                            <span class="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5"><i class="fa-solid fa-volume-low"></i>"MUM"</span>
+                            <span class="text-[10px] text-zinc-400">Laringe estável e fluxo</span>
+                        </button>
+                        <button onclick="startFiveNoteVocalize('gug')" class="min-h-[48px] p-2.5 rounded-xl bg-amber-500/15 active:bg-amber-500/30 border border-amber-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                            <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-bullseye"></i>"GUG"</span>
+                            <span class="text-[10px] text-zinc-400">Fechamento & Passagem</span>
+                        </button>
+                        <button onclick="startFiveNoteVocalize('cry')" class="min-h-[48px] p-2.5 rounded-xl bg-violet-500/15 active:bg-violet-500/30 border border-violet-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                            <span class="text-xs font-extrabold text-violet-300 flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i>"NÊ / I" Cry</span>
+                            <span class="text-[10px] text-zinc-400">Twang & Cobertura</span>
+                        </button>
+                    </div>
+
+                    <div id="vocalize-live-banner" class="hidden bg-forge-950 border border-amber-500/40 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+                            <div>
+                                <p id="vocalize-active-title" class="text-xs font-bold text-amber-300">--</p>
+                                <p id="vocalize-active-syllable" class="text-[11px] text-zinc-300 font-mono">--</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-start sm:self-center">
+                            <span id="vocalize-live-score" class="font-mono text-[11px] text-zinc-400"></span>
+                            <span id="vocalize-active-note" class="font-mono font-extrabold text-sm text-cyan-400 bg-forge-900 px-3 py-1 rounded-lg border border-white/10">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>

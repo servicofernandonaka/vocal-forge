@@ -1,0 +1,223 @@
+        <!-- ========================================================= -->
+        <!-- TAB: TESTES, OUVIDO E FRASES                              -->
+        <!-- ========================================================= -->
+        <section id="view-exercises" class="hidden space-y-5 sm:space-y-6">
+
+            <!-- Barra de microfone compartilhada -->
+            <div class="cyber-card rounded-2xl p-3 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleMicrophone()" class="mic-mirror shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-cyan-500 active:bg-cyan-400 text-forge-950 font-extrabold text-xs flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-microphone"></i><span>Ativar Microfone</span>
+                    </button>
+                    <p class="text-xs text-zinc-400 min-w-0">Ao vivo: <span id="mini-tuner" class="font-mono font-bold text-zinc-200">--</span></p>
+                </div>
+                <p class="text-[11px] text-zinc-500">Todos os testes abaixo tocam a referência <strong class="text-zinc-400">antes</strong> de você cantar: funcionam sem fones.</p>
+            </div>
+
+            <!-- ================= EXTENSÃO VOCAL ================= -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-violet-500/30 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-violet-400 font-bold">Avaliação</span>
+                        <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Teste de Extensão Vocal</h2>
+                        <p class="text-xs text-zinc-400 mt-1">Cante notas cada vez mais graves (depois mais agudas) e <strong class="text-zinc-300">segure cada uma por meio segundo</strong>. Só contam notas estáveis. Vale falsete no agudo. <span class="text-rose-300">Não force: pare ao primeiro desconforto.</span></p>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button id="btn-range-low" onclick="startRangeTest('low')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 text-xs font-bold cursor-pointer"><i class="fa-solid fa-arrow-down mr-1"></i>Mais grave</button>
+                        <button id="btn-range-high" onclick="startRangeTest('high')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-bold cursor-pointer"><i class="fa-solid fa-arrow-up mr-1"></i>Mais agudo</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="bg-forge-950 rounded-xl p-3 border border-white/5">
+                        <p class="text-[10px] font-mono uppercase text-zinc-500">Nota mais grave</p>
+                        <p id="range-low" class="font-display text-2xl font-bold text-white">--</p>
+                    </div>
+                    <div class="bg-forge-950 rounded-xl p-3 border border-white/5">
+                        <p class="text-[10px] font-mono uppercase text-zinc-500">Nota mais aguda</p>
+                        <p id="range-high" class="font-display text-2xl font-bold text-white">--</p>
+                    </div>
+                    <div class="bg-forge-950 rounded-xl p-3 border border-white/5">
+                        <p class="text-[10px] font-mono uppercase text-zinc-500">Extensão</p>
+                        <p id="range-span" class="font-display text-2xl font-bold text-white">--</p>
+                    </div>
+                    <div class="bg-forge-950 rounded-xl p-3 border border-white/5">
+                        <p class="text-[10px] font-mono uppercase text-zinc-500">Tipo sugerido</p>
+                        <p id="range-type" class="font-display text-lg font-bold text-white leading-tight">--</p>
+                    </div>
+                </div>
+                <div id="range-live" class="hidden bg-forge-950 border border-violet-500/40 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <p id="range-live-text" class="text-xs text-zinc-200">--</p>
+                    <button onclick="finishRangeTest()" class="min-h-[40px] px-4 rounded-xl bg-violet-500 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Concluir</button>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <p id="range-note" class="text-[11px] text-zinc-500">A classificação vocal depende também de timbre e região de passagem. A sugestão é só um ponto de partida: confirme com sua professora.</p>
+                    <button id="btn-range-apply" onclick="applySuggestedVoice()" class="hidden shrink-0 min-h-[38px] px-3 rounded-xl bg-forge-800 text-violet-300 border border-violet-500/40 text-xs font-bold cursor-pointer">Usar tipo sugerido</button>
+                </div>
+                <div id="range-history" class="text-[11px] text-zinc-400"></div>
+            </div>
+
+            <!-- ================= SAÚDE VOCAL ================= -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-emerald-500/30 space-y-4">
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-bold">Triagem de eficiência vocal</span>
+                    <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Indicadores de Saúde Vocal</h2>
+                    <p class="text-xs text-zinc-400 mt-1">Dois testes clássicos de consultório, medidos pelo microfone. Faça em ambiente silencioso, celular a ~20 cm da boca. <strong class="text-zinc-300">Não são diagnóstico:</strong> mudanças grandes ou rouquidão persistente pedem avaliação com fonoaudiólogo ou otorrino.</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-forge-950 rounded-2xl border border-white/10 p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Tempo Máximo de Fonação (TMF)</h3>
+                                <p class="text-[11px] text-zinc-400">Inspire fundo e sustente "Ááá" em tom e volume confortáveis o máximo que conseguir.</p>
+                            </div>
+                            <button id="btn-tmf" onclick="startHealthTest('tmf')" class="shrink-0 min-h-[42px] px-3 rounded-xl bg-emerald-500 text-forge-950 text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-play mr-1"></i>Medir</button>
+                        </div>
+                        <div class="flex items-end gap-3">
+                            <p id="tmf-value" class="font-display text-4xl font-bold text-white leading-none">--</p>
+                            <p id="tmf-status" class="text-[11px] text-zinc-400 pb-1">Faça 3 tentativas; vale a melhor.</p>
+                        </div>
+                        <p class="text-[10px] text-zinc-500">Referência usual em adultos: abaixo de ~10 s é considerado reduzido; homens costumam ficar entre ~20–30 s e mulheres entre ~15–25 s.</p>
+                        <div id="tmf-history" class="text-[11px] text-zinc-400"></div>
+                    </div>
+                    <div class="bg-forge-950 rounded-2xl border border-white/10 p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Relação s/z</h3>
+                                <p class="text-[11px] text-zinc-400">Sustente "Ssss" (sem voz) o máximo que puder; depois, "Zzzz" (com voz). O app compara os dois.</p>
+                            </div>
+                            <button id="btn-sz" onclick="startHealthTest('sz')" class="shrink-0 min-h-[42px] px-3 rounded-xl bg-emerald-500 text-forge-950 text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-play mr-1"></i>Medir</button>
+                        </div>
+                        <div class="flex items-end gap-3">
+                            <p id="sz-value" class="font-display text-4xl font-bold text-white leading-none">--</p>
+                            <p id="sz-status" class="text-[11px] text-zinc-400 pb-1">s: -- • z: --</p>
+                        </div>
+                        <p class="text-[10px] text-zinc-500">Esperado: perto de 1,0. Valores acima de ~1,2–1,4 podem indicar escape de ar na voz (o "z" dura bem menos que o "s").</p>
+                        <div id="sz-history" class="text-[11px] text-zinc-400"></div>
+                    </div>
+                </div>
+                <div id="health-live" class="hidden bg-forge-950 border border-emerald-500/40 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <p id="health-live-text" class="text-xs font-bold text-emerald-300">--</p>
+                        <span id="health-live-time" class="font-mono text-xl font-extrabold text-white">0,0 s</span>
+                    </div>
+                    <div class="w-full h-2 bg-forge-900 rounded-full overflow-hidden">
+                        <div id="health-live-level" class="h-full bg-emerald-400 transition-all duration-75" style="width:0%"></div>
+                    </div>
+                    <button onclick="cancelHealthTest()" class="text-[11px] text-zinc-500 hover:text-rose-400 cursor-pointer">Cancelar</button>
+                </div>
+            </div>
+
+            <!-- ================= TREINO DE OUVIDO ================= -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-amber-500/30 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">Afinação relativa</span>
+                        <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Treino de Ouvido Medido</h2>
+                        <p class="text-xs text-zinc-400 mt-1">Rodadas de 8 perguntas. O app toca, faz silêncio e avalia o que você cantar: nota certa e desvio em cents.</p>
+                    </div>
+                    <button id="btn-ear" onclick="startEarRound()" class="shrink-0 min-h-[46px] px-4 py-2 rounded-xl bg-amber-500 active:bg-amber-400 text-forge-950 text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-play mr-1"></i>Começar rodada</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <label class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Exercício</span>
+                        <select id="ear-mode" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200">
+                            <option value="interval">Cantar o intervalo pedido</option>
+                            <option value="echo">Repetir a melodia (eco)</option>
+                        </select>
+                    </label>
+                    <label class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Nível</span>
+                        <select id="ear-level" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200">
+                            <option value="1">1: 2ª M, 3ª M, 5ª J, 8ª • eco de 3 notas</option>
+                            <option value="2">2: + 3ª m, 4ª J, 6ª M • eco de 4 notas</option>
+                            <option value="3">3: todos os intervalos • eco de 5 notas</option>
+                        </select>
+                    </label>
+                    <label class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Direção (intervalos)</span>
+                        <select id="ear-direction" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200">
+                            <option value="up">Ascendente</option>
+                            <option value="down">Descendente</option>
+                            <option value="mix">Misto</option>
+                        </select>
+                    </label>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-zinc-300">
+                    <input id="ear-demo" type="checkbox" class="w-4 h-4 accent-amber-500"> Tocar as duas notas antes (mais fácil). Desmarcado: só a nota de partida.
+                </label>
+                <div id="ear-live" class="hidden bg-forge-950 border border-amber-500/40 rounded-2xl p-4 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="ear-q" class="text-[11px] font-mono text-amber-400 font-bold">Pergunta 1/8</span>
+                        <button onclick="stopEarRound()" class="text-[11px] text-zinc-500 hover:text-rose-400 cursor-pointer">Encerrar</button>
+                    </div>
+                    <p id="ear-prompt" class="font-display text-xl font-bold text-white">--</p>
+                    <p id="ear-status" class="text-xs text-zinc-400">--</p>
+                    <div id="ear-feedback" class="text-xs"></div>
+                </div>
+                <div id="ear-stats" class="text-[11px] text-zinc-400"></div>
+            </div>
+
+            <!-- ================= FRASES DAS MÚSICAS ================= -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-rose-500/30 space-y-4">
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-rose-400 font-bold">Repertório medido</span>
+                    <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Frases das Músicas</h2>
+                    <p class="text-xs text-zinc-400 mt-1">Monte a melodia de um trecho tocando no teclado abaixo, ouça, e cante por cima. O app compara sua curva com a melodia nota a nota e sobrepõe a primeira tentativa com a atual.</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <select id="phrase-select" onchange="selectPhrase(this.value)" class="flex-1 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200"></select>
+                    <div class="flex gap-2">
+                        <button onclick="newPhrase()" class="min-h-[42px] px-3 rounded-xl bg-forge-800 text-zinc-200 border border-white/10 text-xs font-bold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Nova frase</button>
+                        <button onclick="renamePhrase()" title="Renomear" class="min-h-[42px] min-w-[42px] rounded-xl bg-forge-800 text-zinc-300 border border-white/10 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deletePhrase()" title="Excluir frase" class="min-h-[42px] min-w-[42px] rounded-xl bg-forge-800 text-zinc-400 hover:text-rose-400 border border-white/10 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+
+                <!-- Editor -->
+                <div class="bg-forge-950 rounded-2xl border border-white/10 p-3 space-y-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-mono uppercase text-zinc-400">Duração da próxima nota:</span>
+                        <div id="phrase-dur-buttons" class="flex gap-1"></div>
+                        <button onclick="addPhraseRest()" class="min-h-[34px] px-2.5 rounded-lg bg-forge-800 text-zinc-300 border border-white/10 text-[11px] font-bold cursor-pointer">+ Pausa</button>
+                        <button onclick="undoPhraseNote()" class="min-h-[34px] px-2.5 rounded-lg bg-forge-800 text-zinc-300 border border-white/10 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i>Desfazer</button>
+                        <label class="text-[11px] text-zinc-400 ml-auto">Andamento
+                            <input id="phrase-bpm" type="number" min="40" max="200" step="2" onchange="setPhraseBpm(this.value)" class="ml-1 w-16 min-h-[34px] px-2 rounded-lg bg-forge-900 border border-white/10 text-xs text-zinc-200 font-mono"> BPM
+                        </label>
+                    </div>
+                    <div class="overflow-x-auto pb-1">
+                        <div id="phrase-keys" class="piano-board relative h-28 select-none"></div>
+                    </div>
+                    <div id="phrase-notes" class="flex flex-wrap gap-1 min-h-[28px]"></div>
+                    <details class="text-[11px] text-zinc-400">
+                        <summary class="cursor-pointer select-none">Editar como texto</summary>
+                        <p class="mt-1">Formato: <code class="text-cyan-300">nota:tempos</code> separados por espaço; pausa = <code class="text-cyan-300">-:tempos</code>. Ex.: <code class="text-cyan-300">A3:1 C4:0.5 D4:0.5 -:1 E4:2</code></p>
+                        <div class="flex gap-2 mt-1.5">
+                            <input id="phrase-text" class="flex-1 min-h-[36px] px-2.5 rounded-lg bg-forge-900 border border-white/10 text-xs text-zinc-200 font-mono">
+                            <button onclick="applyPhraseText()" class="min-h-[36px] px-3 rounded-lg bg-cyan-500 text-forge-950 text-xs font-extrabold cursor-pointer">Aplicar</button>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- Prática -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="playPhrase()" class="min-h-[44px] px-4 rounded-xl bg-forge-800 text-zinc-100 border border-white/10 text-xs font-bold cursor-pointer"><i class="fa-solid fa-volume-high mr-1"></i>Ouvir</button>
+                    <button onclick="singPhrase(false)" class="min-h-[44px] px-4 rounded-xl bg-rose-500 active:bg-rose-400 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-microphone mr-1"></i>Cantar (só contagem)</button>
+                    <button onclick="singPhrase(true)" class="min-h-[44px] px-4 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/40 text-xs font-bold cursor-pointer"><i class="fa-solid fa-headphones mr-1"></i>Cantar com guia (fones)</button>
+                    <label class="flex items-center gap-2 text-[11px] text-zinc-400 ml-auto">
+                        <input id="phrase-save-audio" type="checkbox" checked class="w-4 h-4 accent-rose-500"> Salvar o áudio no Diário de Gravações
+                    </label>
+                </div>
+                <div class="relative">
+                    <canvas id="phrase-roll" class="w-full h-56 rounded-xl bg-forge-950/80 border border-white/5"></canvas>
+                </div>
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-mono text-zinc-400">
+                    <span><span class="inline-block w-3 h-2 rounded-sm bg-zinc-600 mr-1 align-middle"></span>melodia</span>
+                    <span><span class="inline-block w-3 h-0.5 bg-cyan-400 mr-1 align-middle"></span>tentativa atual</span>
+                    <span><span class="inline-block w-3 h-0.5 bg-violet-400/60 mr-1 align-middle"></span>primeira tentativa</span>
+                    <span>notas: <span class="text-emerald-400">afinada</span> / <span class="text-amber-400">perto</span> / <span class="text-rose-400">fora</span></span>
+                </div>
+                <p id="phrase-status" class="text-xs text-zinc-300">--</p>
+                <div id="phrase-history" class="text-[11px] text-zinc-400"></div>
+            </div>
+        </section>

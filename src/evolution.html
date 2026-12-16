@@ -1,0 +1,27 @@
+            <!-- Evolução medida da afinação -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-emerald-500/30 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div>
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-bold">Medido pelo afinador</span>
+                        <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Evolução da Afinação</h2>
+                        <p class="text-xs text-zinc-400 mt-1">% do tempo cantado dentro da tolerância em cada Sessão de Precisão (últimas 30).</p>
+                    </div>
+                    <button onclick="toggleEvolutionTable()" id="btn-evo-table" class="self-start sm:self-auto min-h-[38px] px-3 py-1.5 rounded-xl bg-forge-800 text-zinc-300 border border-white/10 text-xs font-bold cursor-pointer">
+                        <i class="fa-solid fa-table mr-1"></i>Ver tabela
+                    </button>
+                </div>
+                <div id="evo-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                <div class="relative">
+                    <canvas id="evo-chart" class="w-full h-56 rounded-xl bg-forge-950/80 border border-white/5"></canvas>
+                    <div id="evo-tooltip" class="hidden absolute pointer-events-none z-10 px-2.5 py-1.5 rounded-lg bg-forge-800 border border-white/15 text-[11px] text-zinc-200 font-mono shadow-xl whitespace-nowrap"></div>
+                </div>
+                <div id="evo-table-wrap" class="hidden overflow-x-auto">
+                    <table class="w-full text-[11px] font-mono text-left">
+                        <thead class="text-zinc-500 uppercase">
+                            <tr><th class="py-1.5 pr-3">Data</th><th class="pr-3">Semana</th><th class="pr-3">Tempo</th><th class="pr-3">Tolerância</th><th class="pr-3">Afinado</th><th class="pr-3">Desvio médio</th><th class="pr-3">Tendência</th><th>XP</th></tr>
+                        </thead>
+                        <tbody id="evo-table-body" class="text-zinc-300"></tbody>
+                    </table>
+                </div>
+            </div>
+

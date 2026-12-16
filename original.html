@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOCAL FORGE // Estúdio Gamificado & Offline</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk, Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for pure synthesized vocal reference notes, drones & game SFX (100% offline) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        forge: {
+                            950: '#060609',
+                            900: '#0d0e14',
+                            800: '#151722',
+                            700: '#222536',
+                            amber: '#f59e0b',
+                            cyan: '#06b6d4',
+                            emerald: '#10b981',
+                            rose: '#f43f5e',
+                            violet: '#8b5cf6'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 12px rgba(245, 158, 11, 0.25)' },
+                            '100%': { boxShadow: '0 0 28px rgba(245, 158, 11, 0.6)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #060609;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 25%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.07) 0%, transparent 50%);
+            color: #f4f4f5;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            overflow-x: hidden;
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+        @media (min-width: 768px) {
+            body {
+                padding-bottom: 1.5rem;
+            }
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0d0e14; }
+        ::-webkit-scrollbar-thumb { background: #222536; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #383d59; }
+
+        .cyber-card {
+            background: linear-gradient(145deg, rgba(21, 23, 34, 0.92), rgba(13, 14, 20, 0.96));
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+        }
+        .mobile-bottom-nav {
+            padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+        }
+        .piano-key {
+            transition: transform 0.06s ease, background-color 0.1s ease, box-shadow 0.1s ease;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .piano-key:active, .piano-key.playing {
+            transform: translateY(2px) scale(0.97);
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important;
+            color: #060609 !important;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-48px) scale(1.15); }
+        }
+        .xp-float {
+            animation: floatUp 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Floating XP Popups Layer -->
+    <div id="fx-layer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <!-- ========================================================= -->
+    <!-- HUD HEADER: COMPACT ON MOBILE, FULL ON DESKTOP            -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-30 bg-forge-950/90 backdrop-blur-xl border-b border-white/10 px-3.5 py-2.5 sm:px-6 sm:py-3">
+        <div class="max-w-6xl mx-auto space-y-2.5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                <!-- Brand & Rank -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="relative shrink-0">
+                            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shadow-amber-500/25">
+                                <i class="fa-solid fa-fire-flame-curved text-forge-950 text-lg sm:text-xl"></i>
+                            </div>
+                            <span id="hud-level-badge" class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-cyan-500 text-forge-950 font-mono font-extrabold text-[10px] shadow">
+                                LVL 1
+                            </span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h1 class="font-display font-bold text-base sm:text-xl tracking-tight text-white truncate">
+                                    VOCAL FORGE
+                                </h1>
+                                <span id="offline-badge" class="text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                                    <i class="fa-solid fa-bolt mr-1"></i>OFFLINE
+                                </span>
+                            </div>
+                            <p id="hud-rank-title" class="text-[11px] sm:text-xs font-medium text-amber-400 truncate">
+                                Aprendiz de Ressonância • Ciclo Semana 1
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Quick Actions (Download & Sync) -->
+                    <div class="flex md:hidden items-center gap-1.5 shrink-0">
+                        <button onclick="openMobileHelpModal()" title="Como instalar no celular" class="w-10 h-10 rounded-xl bg-forge-800 active:bg-forge-700 text-cyan-400 border border-white/10 flex items-center justify-center">
+                            <i class="fa-solid fa-mobile-screen-button"></i>
+                        </button>
+                        <button onclick="downloadOfflineCopy()" title="Baixar App Offline (.html)" class="w-10 h-10 rounded-xl bg-amber-500/20 active:bg-amber-500/30 text-amber-300 border border-amber-500/40 flex items-center justify-center">
+                            <i class="fa-solid fa-download"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- XP Progress & Gamification Stats -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- XP Bar -->
+                    <div class="flex-1 sm:w-56 bg-forge-900 border border-white/10 rounded-xl px-3 py-1.5">
+                        <div class="flex justify-between items-center text-[10px] sm:text-[11px] font-mono mb-1">
+                            <span class="text-zinc-400">XP VOCAL</span>
+                            <span id="hud-xp-text" class="text-cyan-400 font-bold">0 / 250 XP</span>
+                        </div>
+                        <div class="w-full h-2 bg-forge-950 rounded-full overflow-hidden">
+                            <div id="hud-xp-fill" class="h-full bg-gradient-to-r from-cyan-400 via-violet-500 to-amber-400 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Week Chip -->
+                    <div class="bg-forge-900 border border-amber-500/30 rounded-xl px-3 py-2 flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-trophy text-amber-400 text-xs"></i>
+                        <span id="current-week-display" class="font-mono font-bold text-xs text-white">SEM 1</span>
+                    </div>
+
+                    <!-- Desktop Actions -->
+                    <button onclick="openMobileHelpModal()" class="hidden md:flex items-center gap-2 px-3 py-2 rounded-xl bg-forge-800 hover:bg-forge-700 text-cyan-300 border border-white/10 text-xs font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                        <span>Usar no Celular</span>
+                    </button>
+                    <button onclick="downloadOfflineCopy()" class="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Baixar App Offline</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Desktop Navigation Tabs (Hidden on Mobile, replaced by Thumb-Friendly Bottom Bar) -->
+            <nav class="hidden md:flex gap-2 pt-1">
+                <button id="tab-btn-schedule" onclick="switchTab('schedule')" class="tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer bg-gradient-to-r from-amber-500 to-orange-500 text-forge-950 shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>Missões & Cronograma</span>
+                </button>
+                <button id="tab-btn-studio" onclick="switchTab('studio')" class="tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer bg-forge-900 text-zinc-400 hover:text-white border border-white/5">
+                    <i class="fa-solid fa-wave-square text-cyan-400"></i>
+                    <span>Cabine Interativa (Mic & Piano)</span>
+                </button>
+                <button id="tab-btn-videos" onclick="switchTab('videos')" class="tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer bg-forge-900 text-zinc-400 hover:text-white border border-white/5">
+                    <i class="fa-brands fa-youtube text-rose-500"></i>
+                    <span>Vídeos por Técnica</span>
+                </button>
+                <button id="tab-btn-achievements" onclick="switchTab('achievements')" class="tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer bg-forge-900 text-zinc-400 hover:text-white border border-white/5">
+                    <i class="fa-solid fa-medal text-violet-400"></i>
+                    <span>Conquistas & Guia</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MOBILE BOTTOM NAVIGATION BAR (THUMB-FRIENDLY)             -->
+    <!-- ========================================================= -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-forge-950/95 backdrop-blur-xl border-t border-white/10 px-2 pt-1.5 mobile-bottom-nav grid grid-cols-4 gap-1 shadow-[0_-10px_25px_rgba(0,0,0,0.8)]">
+        <button id="mob-tab-schedule" onclick="switchTab('schedule')" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-400 bg-amber-500/10 transition">
+            <i class="fa-solid fa-list-check text-base mb-0.5"></i>
+            <span class="text-[10px] font-bold">Treinos</span>
+        </button>
+        <button id="mob-tab-studio" onclick="switchTab('studio')" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-zinc-400 transition">
+            <i class="fa-solid fa-wave-square text-base mb-0.5"></i>
+            <span class="text-[10px] font-semibold">Cabine</span>
+        </button>
+        <button id="mob-tab-videos" onclick="switchTab('videos')" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-zinc-400 transition">
+            <i class="fa-brands fa-youtube text-base mb-0.5"></i>
+            <span class="text-[10px] font-semibold">Vídeos</span>
+        </button>
+        <button id="mob-tab-achievements" onclick="switchTab('achievements')" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-zinc-400 transition">
+            <i class="fa-solid fa-medal text-base mb-0.5"></i>
+            <span class="text-[10px] font-semibold">Guia & XP</span>
+        </button>
+    </nav>
+
+    <!-- Mobile Setup & Backup Modal -->
+    <div id="mobile-help-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+        <div class="cyber-card w-full max-w-lg rounded-3xl p-5 sm:p-6 border border-cyan-500/30 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                    <i class="fa-solid fa-mobile-screen-button text-cyan-400"></i>
+                    Como Usar no Celular (Offline)
+                </h3>
+                <button onclick="closeMobileHelpModal()" class="w-9 h-9 rounded-xl bg-forge-800 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
+                <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-3.5 space-y-1.5">
+                    <p class="font-bold text-amber-400"><i class="fa-brands fa-android mr-1.5"></i>No Android (Chrome / Samsung Internet):</p>
+                    <p>1. Toque em <strong>Baixar App Offline</strong> e envie o arquivo <code class="text-cyan-300">Vocal_Forge_Offline.html</code> para o celular (via WhatsApp para você mesmo, Google Drive ou cabo).</p>
+                    <p>2. Abra o arquivo pelo gerenciador de arquivos usando o <strong>Google Chrome</strong>. Ele funcionará mesmo em Modo Avião!</p>
+                </div>
+
+                <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-3.5 space-y-1.5">
+                    <p class="font-bold text-cyan-400"><i class="fa-brands fa-apple mr-1.5"></i>No iPhone / iOS (Safari):</p>
+                    <p>1. Salve o arquivo <code class="text-cyan-300">Vocal_Forge_Offline.html</code> no app <strong>Arquivos (Files)</strong> do iPhone.</p>
+                    <p>2. Toque nele para abrir direto no visualizador do iOS ou compartilhe com o navegador de sua preferência.</p>
+                </div>
+
+                <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+                    <p class="font-bold text-emerald-400"><i class="fa-solid fa-arrows-rotate mr-1.5"></i>Sincronizar Progresso (PC ↔ Celular):</p>
+                    <p>Como os dados ficam salvos localmente em cada aparelho, você pode copiar seu código de progresso abaixo para transferir seu XP e checklists:</p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button onclick="exportProgressCode()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs cursor-pointer">
+                            <i class="fa-solid fa-copy mr-1"></i>Copiar Código de Backup
+                        </button>
+                        <button onclick="toggleImportBox()" class="flex-1 py-2.5 px-3 rounded-xl bg-forge-800 text-zinc-200 border border-white/10 font-bold text-xs cursor-pointer">
+                            <i class="fa-solid fa-paste mr-1"></i>Colar Backup
+                        </button>
+                    </div>
+                    <div id="import-backup-box" class="hidden space-y-2 pt-2">
+                        <textarea id="import-backup-input" rows="2" placeholder="Cole aqui o código copiado do outro aparelho..." class="w-full p-2.5 rounded-xl bg-forge-900 border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"></textarea>
+                        <button onclick="importProgressCode()" class="w-full py-2.5 rounded-xl bg-cyan-500 text-forge-950 font-extrabold text-xs cursor-pointer">
+                            Restaurar Progresso Agora
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 py-4 sm:px-6 sm:py-6 space-y-5 sm:space-y-6">
+
+        <!-- Custom Toast Notification (Positioned above mobile bottom nav) -->
+        <div id="toast-notification" class="hidden fixed bottom-20 md:bottom-5 right-3.5 left-3.5 sm:left-auto sm:w-96 z-50 cyber-card border-l-4 border-amber-500 rounded-2xl p-3.5 sm:p-4 shadow-2xl transition-all duration-300">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                    <i id="toast-icon" class="fa-solid fa-bolt"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 id="toast-title" class="text-xs sm:text-sm font-bold text-white">Notificação</h4>
+                    <p id="toast-message" class="text-xs text-zinc-300 mt-0.5 leading-relaxed"></p>
+                </div>
+                <button onclick="hideToast()" class="text-zinc-500 hover:text-white p-1.5 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: CRONOGRAMA GAMIFICADO & CHECKLIST DE AVANÇO        -->
+        <!-- ========================================================= -->
+        <section id="view-schedule" class="space-y-5 sm:space-y-6">
+
+            <!-- Boss Gate / Weekly Readiness Card -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-white/10 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
+                    <div class="space-y-2.5 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-[11px] font-mono font-bold uppercase tracking-wider border border-amber-500/30">
+                                <i class="fa-solid fa-shield-halved mr-1"></i>Portal Semanal
+                            </span>
+                            <span id="days-completed-text" class="text-xs font-mono text-zinc-400">0/7 dias finalizados</span>
+                        </div>
+
+                        <h2 class="font-display text-xl sm:text-3xl font-bold text-white">
+                            Desafio da <span id="week-heading-num" class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500">Semana 1</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
+                            Marque os blocos diários concluídos para ganhar <strong>XP</strong>. Ao fim da semana, valide os <strong>3 critérios biomecânicos</strong> para desbloquear a próxima fase.
+                        </p>
+
+                        <!-- Visual Weekly XP / Completion Bar -->
+                        <div class="pt-1 space-y-1.5">
+                            <div class="flex justify-between text-xs font-mono">
+                                <span class="text-zinc-400">ENERGIA DA SEMANA</span>
+                                <span id="progress-percentage" class="text-emerald-400 font-bold">0%</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-forge-950 rounded-full overflow-hidden border border-white/10 p-0.5">
+                                <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Readiness Gate ("Pronto ou Não para Próxima Semana") -->
+                    <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-4 sm:p-5 lg:w-[400px] space-y-3 shadow-inner">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                            <span class="text-xs font-mono font-bold uppercase tracking-wider text-zinc-300">
+                                <i class="fa-solid fa-clipboard-check text-cyan-400 mr-1.5"></i>Checklist de Prontidão
+                            </span>
+                            <span id="readiness-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                Não Pronto
+                            </span>
+                        </div>
+
+                        <div class="space-y-2 text-xs">
+                            <label class="flex items-start gap-3 cursor-pointer group p-2 rounded-xl hover:bg-white/5 active:bg-white/10 transition min-h-[44px]">
+                                <input type="checkbox" id="gate-check-1" onchange="updateReadinessState()" class="mt-0.5 w-5 h-5 rounded border-zinc-600 bg-forge-800 text-emerald-500 focus:ring-emerald-500/40 cursor-pointer shrink-0">
+                                <span class="text-zinc-300 group-hover:text-white leading-snug"><strong>Afinação & Passagem:</strong> Agudos sustentados com vogal ajustada e sem aperto cervical.</span>
+                            </label>
+                            <label class="flex items-start gap-3 cursor-pointer group p-2 rounded-xl hover:bg-white/5 active:bg-white/10 transition min-h-[44px]">
+                                <input type="checkbox" id="gate-check-2" onchange="updateReadinessState()" class="mt-0.5 w-5 h-5 rounded border-zinc-600 bg-forge-800 text-emerald-500 focus:ring-emerald-500/40 cursor-pointer shrink-0">
+                                <span class="text-zinc-300 group-hover:text-white leading-snug"><strong>Saúde nos Drives:</strong> Distorções feitas partindo da nota limpa, sem raspagem ou fadiga.</span>
+                            </label>
+                            <label class="flex items-start gap-3 cursor-pointer group p-2 rounded-xl hover:bg-white/5 active:bg-white/10 transition min-h-[44px]">
+                                <input type="checkbox" id="gate-check-3" onchange="updateReadinessState()" class="mt-0.5 w-5 h-5 rounded border-zinc-600 bg-forge-800 text-emerald-500 focus:ring-emerald-500/40 cursor-pointer shrink-0">
+                                <span class="text-zinc-300 group-hover:text-white leading-snug"><strong>Consistência:</strong> Pelo menos 5 dias da rotina concluídos com SOVTE.</span>
+                            </label>
+                        </div>
+
+                        <div class="pt-1 flex flex-col sm:flex-row gap-2">
+                            <button id="btn-advance-week" onclick="advanceToNextWeek(event)" class="flex-1 min-h-[46px] py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer bg-forge-800 text-zinc-400 border border-white/10">
+                                <i class="fa-solid fa-lock" id="advance-icon"></i>
+                                <span id="advance-text">Não Pronto (Marque acima)</span>
+                            </button>
+                            <button onclick="repeatCurrentWeek()" title="Repetir semana mantendo XP e histórico" class="min-h-[44px] py-2.5 px-3 rounded-xl font-semibold text-xs bg-forge-800/80 active:bg-forge-700 text-zinc-300 border border-white/10 transition cursor-pointer">
+                                <i class="fa-solid fa-rotate-left mr-1"></i>Reforçar Semana
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Quick Timer Bar (Mobile Optimized Touch Controls) -->
+            <div class="cyber-card rounded-2xl p-4 border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-3.5">
+                <div class="flex items-center gap-3 w-full lg:w-auto">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                        <i class="fa-solid fa-stopwatch text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
+                            <span>Cronômetro de Bloco</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">+40 XP</span>
+                        </h3>
+                        <p id="timer-label" class="text-xs text-zinc-400 truncate">Toque no tempo do bloco e inicie</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full lg:w-auto">
+                    <div class="flex items-center justify-between sm:justify-center gap-2 w-full sm:w-auto">
+                        <span id="timer-display" class="font-mono text-2xl font-extrabold text-cyan-300 bg-forge-950 px-4 py-2 rounded-xl border border-cyan-500/30 min-w-[104px] text-center shadow-inner">
+                            05:00
+                        </span>
+                        <div class="flex gap-1.5 flex-1 sm:flex-none">
+                            <button id="btn-timer-toggle" onclick="toggleTimer()" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500 active:bg-emerald-400 text-forge-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-lg shadow-emerald-500/20">
+                                <i class="fa-solid fa-play"></i>
+                                <span>Iniciar</span>
+                            </button>
+                            <button onclick="resetTimer()" class="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-forge-800 active:bg-forge-700 text-zinc-300 border border-white/10 transition cursor-pointer flex items-center justify-center" title="Resetar">
+                                <i class="fa-solid fa-arrow-rotate-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
+                        <button onclick="setTimer(5, 'SOVTE & Fluxo')" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-forge-800 active:bg-forge-700 text-xs font-mono font-bold text-emerald-400 border border-white/10 cursor-pointer">5m SOVTE</button>
+                        <button onclick="setTimer(8, 'Passagem & Belting')" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-forge-800 active:bg-forge-700 text-xs font-mono font-bold text-amber-400 border border-white/10 cursor-pointer">8m Belt</button>
+                        <button onclick="setTimer(12, 'Drives / Vibrato')" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-forge-800 active:bg-forge-700 text-xs font-mono font-bold text-rose-400 border border-white/10 cursor-pointer">12m Drive</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Day Filter Pills (Horizontal Swipeable on Mobile) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="day-filter-pills">
+                <button onclick="filterDays('all')" data-filter="all" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-forge-950 cursor-pointer">Todos os 7 Dias</button>
+                <button onclick="filterDays('seg')" data-filter="seg" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer">Seg</button>
+                <button onclick="filterDays('ter')" data-filter="ter" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer">Ter</button>
+                <button onclick="filterDays('qua')" data-filter="qua" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer">Qua</button>
+                <button onclick="filterDays('qui')" data-filter="qui" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer">Qui</button>
+                <button onclick="filterDays('sex')" data-filter="sex" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer">Sex</button>
+                <button onclick="filterDays('sab')" data-filter="sab" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer">Sáb</button>
+                <button onclick="filterDays('dom')" data-filter="dom" class="day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer">Dom</button>
+            </div>
+
+            <!-- Training Days Cards Grid -->
+            <div id="schedule-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Cycle History Log -->
+            <div class="cyber-card rounded-2xl p-4 sm:p-5 border border-white/10">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-scroll text-amber-400"></i>
+                        Diário de Ciclos & Evolução
+                    </h3>
+                    <button onclick="clearHistoryPrompt()" class="text-xs text-zinc-500 hover:text-rose-400 py-1 px-2 cursor-pointer">
+                        Limpar Histórico
+                    </button>
+                </div>
+                <div id="week-history-list" class="space-y-2 text-xs text-zinc-400">
+                    <p class="italic text-zinc-500">Nenhum ciclo registrado ainda. Conclua sua Semana 1 para registrar sua conquista!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: CABINE INTERATIVA (ANALISADOR DE VOZ + PIANO SYNTH)-->
+        <!-- ========================================================= -->
+        <section id="view-studio" class="hidden space-y-5 sm:space-y-6">
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-cyan-500/30 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-b border-white/10 pb-4">
+                    <div>
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold">Laboratório Acústico Offline</span>
+                        <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Monitor de Estabilidade, Vibrato & Piano</h2>
+                        <p class="text-xs text-zinc-400 mt-1">
+                            Use o microfone do celular para visualizar sua onda vocal e afinação em tempo real ou toque as escalas de referência abaixo.
+                        </p>
+                    </div>
+                    <button id="btn-mic-toggle" onclick="toggleMicrophone()" class="min-h-[48px] px-4 py-3 rounded-2xl bg-cyan-500 active:bg-cyan-400 text-forge-950 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-cyan-500/20 shrink-0">
+                        <i class="fa-solid fa-microphone"></i>
+                        <span>Ativar Analisador Mic</span>
+                    </button>
+                </div>
+
+                <!-- Real-Time Audio Visualizer Canvas + Live Pitch/Stability Readout -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+                    <div class="lg:col-span-2 bg-forge-950 rounded-2xl border border-white/10 p-3 relative overflow-hidden flex flex-col justify-between min-h-[190px]">
+                        <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-zinc-400 mb-2 px-1">
+                            <span>ESPECTRO & ONDA VOCAL</span>
+                            <span id="mic-status-text" class="text-zinc-500">MIC DESLIGADO</span>
+                        </div>
+                        <canvas id="vocal-visualizer" class="w-full h-36 sm:h-40 rounded-xl bg-forge-900/50"></canvas>
+                    </div>
+
+                    <div class="bg-forge-950 rounded-2xl border border-white/10 p-4 flex flex-col justify-between space-y-3">
+                        <div class="flex items-center justify-between lg:block">
+                            <div>
+                                <span class="text-[11px] font-mono text-zinc-400 uppercase">Nota Detectada</span>
+                                <div class="mt-1 flex items-baseline gap-2.5">
+                                    <span id="live-note-display" class="font-display text-3xl sm:text-4xl font-extrabold text-amber-400">--</span>
+                                    <span id="live-freq-display" class="font-mono text-xs text-zinc-400">0 Hz</span>
+                                </div>
+                            </div>
+                            <span id="live-db-label" class="lg:hidden text-xs font-mono px-2.5 py-1 rounded-lg bg-forge-900 text-cyan-400 border border-white/10">Silêncio</span>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="hidden lg:flex justify-between text-[11px] font-mono">
+                                <span class="text-zinc-400">INTENSIDADE / APOIO</span>
+                                <span id="live-db-label-desk" class="text-cyan-400">Silêncio</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-forge-900 rounded-full overflow-hidden">
+                                <div id="live-volume-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-forge-900/90 border border-white/5 rounded-xl p-3 text-xs text-zinc-300 leading-relaxed">
+                            <i class="fa-solid fa-lightbulb text-amber-400 mr-1.5"></i>
+                            <span id="live-coach-tip">Toque em <strong>Ativar Analisador Mic</strong> e sustente "Ô" ou "I" para checar regularidade do vibrato.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Synthesized Vocalize Piano & Drone Generator -->
+                <div class="bg-forge-950/90 rounded-2xl border border-white/10 p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-keyboard text-amber-400"></i>
+                                Teclado & Escalas Guiadas (Voz Masculina)
+                            </h3>
+                            <p class="text-xs text-zinc-400">Toque nas teclas ou dispare vocalizes automáticos (funciona 100% offline).</p>
+                        </div>
+
+                        <div class="grid grid-cols-3 sm:flex gap-1.5 sm:gap-2">
+                            <button onclick="playGuidedScale('C3')" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-emerald-500/15 active:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[11px] sm:text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-play mr-1"></i>Grave (C3)
+                            </button>
+                            <button onclick="playGuidedScale('F3')" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-amber-500/15 active:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[11px] sm:text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-play mr-1"></i>Passagem
+                            </button>
+                            <button onclick="playGuidedScale('A3')" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-rose-500/15 active:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[11px] sm:text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-play mr-1"></i>Belting
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 5-Note Vocalize Sequencer (SOVTE, MUM, GUG) -->
+                    <div class="bg-forge-900/90 border border-cyan-500/25 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold">Sequenciador de Vocalizes (5 Notas: 1-2-3-4-5-4-3-2-1)</span>
+                                <h4 class="text-xs sm:text-sm font-bold text-white">Treino Guiado Subindo por Semitons (C3 → G4)</h4>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select id="vocalize-tempo-select" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-forge-950 border border-white/10 text-xs text-zinc-200 font-mono focus:outline-none focus:border-cyan-400">
+                                    <option value="460">Andamento: Lento</option>
+                                    <option value="360" selected>Andamento: Médio</option>
+                                    <option value="280">Andamento: Ágil</option>
+                                </select>
+                                <button id="btn-stop-vocalize" onclick="stopVocalizeSequence()" class="hidden min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-500 active:bg-rose-400 text-white text-xs font-extrabold items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-stop"></i>
+                                    <span>Parar</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Vocalize Mode Buttons -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button onclick="startFiveNoteVocalize('sovte')" class="min-h-[48px] p-2.5 rounded-xl bg-emerald-500/15 active:bg-emerald-500/30 border border-emerald-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                                <span class="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-wind"></i>SOVTE (5 Notas)
+                                </span>
+                                <span class="text-[10px] text-zinc-400">Vibração / "V" / "Z"</span>
+                            </button>
+
+                            <button onclick="startFiveNoteVocalize('mum')" class="min-h-[48px] p-2.5 rounded-xl bg-cyan-500/15 active:bg-cyan-500/30 border border-cyan-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                                <span class="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-volume-low"></i>"MUM" (5 Notas)
+                                </span>
+                                <span class="text-[10px] text-zinc-400">Laringe estável e fluxo</span>
+                            </button>
+
+                            <button onclick="startFiveNoteVocalize('gug')" class="min-h-[48px] p-2.5 rounded-xl bg-amber-500/15 active:bg-amber-500/30 border border-amber-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                                <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bullseye"></i>"GUG" (5 Notas)
+                                </span>
+                                <span class="text-[10px] text-zinc-400">Fechamento & Passagem</span>
+                            </button>
+
+                            <button onclick="startFiveNoteVocalize('cry')" class="min-h-[48px] p-2.5 rounded-xl bg-violet-500/15 active:bg-violet-500/30 border border-violet-500/35 text-left transition cursor-pointer flex flex-col justify-center">
+                                <span class="text-xs font-extrabold text-violet-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bolt"></i>"NÊ / I" Cry (5 Notas)
+                                </span>
+                                <span class="text-[10px] text-zinc-400">Twang & Cobertura</span>
+                            </button>
+                        </div>
+
+                        <!-- Live Vocalize Cue Banner -->
+                        <div id="vocalize-live-banner" class="hidden bg-forge-950 border border-amber-500/40 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+                                <div>
+                                    <p id="vocalize-active-title" class="text-xs font-bold text-amber-300">SOVTE • Tônica: C3</p>
+                                    <p id="vocalize-active-syllable" class="text-[11px] text-zinc-300 font-mono">Sílaba: Vvvv - Vvvv - Vvvv...</p>
+                                </div>
+                            </div>
+                            <span id="vocalize-active-note" class="font-mono font-extrabold text-sm text-cyan-400 bg-forge-900 px-3 py-1 rounded-lg border border-white/10 self-start sm:self-center">
+                                C3
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Piano Strip (4 columns on mobile for large touch targets, 12 on desktop) -->
+                    <div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-2 pt-1" id="piano-keys-container">
+                        <!-- Generated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: BIBLIOTECA DE VÍDEOS POR TÉCNICA VOCAL             -->
+        <!-- ========================================================= -->
+        <section id="view-videos" class="hidden space-y-5 sm:space-y-6">
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-rose-400 font-bold">Curadoria Científica & Prática</span>
+                    <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Biblioteca de Vídeos por Técnica</h2>
+                    <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+                        Aulas separadas por fundamento vocal. Marque os vídeos estudados para ganhar <strong>+30 XP</strong>.
+                    </p>
+                </div>
+                <button onclick="toggleAddVideoForm()" class="min-h-[46px] px-4 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 active:from-amber-400 active:to-orange-400 text-forge-950 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer shrink-0 shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Adicionar Vídeo</span>
+                </button>
+            </div>
+
+            <!-- Add Custom Video Form -->
+            <div id="add-video-form" class="hidden cyber-card rounded-2xl p-4 sm:p-5 border border-amber-500/40 space-y-4">
+                <h3 class="text-sm font-bold text-amber-400">Salvar Novo Vídeo de Estudo (Armazenado Offline)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Título da Aula</label>
+                        <input type="text" id="new-video-title" placeholder="Ex: Vocalizes de Twang e Passagem" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-forge-950 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Técnica Vocal</label>
+                        <select id="new-video-category" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-forge-950 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="drives">Drives Vocais & Distorções</option>
+                            <option value="belting">Belting, Voz Mista & Passagem</option>
+                            <option value="vibrato">Vibrato & Controle</option>
+                            <option value="sovte">SOVTE & Fisiologia</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Professor / Canal</label>
+                        <input type="text" id="new-video-channel" placeholder="Ex: Ariel Coelho / Aula Paula Caju" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-forge-950 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Link do YouTube</label>
+                        <input type="url" id="new-video-url" placeholder="https://www.youtube.com/watch?v=..." class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-forge-950 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Observação Técnica</label>
+                    <input type="text" id="new-video-note" placeholder="Ex: Focar na cobertura da vogal antes da nota aguda" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-forge-950 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button onclick="toggleAddVideoForm()" class="min-h-[44px] px-4 py-2 rounded-xl bg-forge-800 text-zinc-300 text-xs font-semibold cursor-pointer">Cancelar</button>
+                    <button onclick="saveCustomVideo()" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500 active:bg-emerald-400 text-forge-950 text-xs font-extrabold cursor-pointer">Salvar na Biblioteca</button>
+                </div>
+            </div>
+
+            <!-- Category Filter Buttons (Swipeable on Mobile) -->
+            <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <button onclick="filterVideos('all')" data-vcat="all" class="vcat-btn shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-forge-950 cursor-pointer">Todas</button>
+                <button onclick="filterVideos('drives')" data-vcat="drives" class="vcat-btn shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-300 border border-white/10 cursor-pointer">
+                    <i class="fa-solid fa-fire text-rose-500 mr-1.5"></i>Drives Vocais
+                </button>
+                <button onclick="filterVideos('belting')" data-vcat="belting" class="vcat-btn shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-300 border border-white/10 cursor-pointer">
+                    <i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i>Belting & Passagem
+                </button>
+                <button onclick="filterVideos('vibrato')" data-vcat="vibrato" class="vcat-btn shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-300 border border-white/10 cursor-pointer">
+                    <i class="fa-solid fa-wave-square text-indigo-400 mr-1.5"></i>Vibrato
+                </button>
+                <button onclick="filterVideos('sovte')" data-vcat="sovte" class="vcat-btn shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-300 border border-white/10 cursor-pointer">
+                    <i class="fa-solid fa-wind text-emerald-400 mr-1.5"></i>SOVTE
+                </button>
+            </div>
+
+            <!-- Videos Grid -->
+            <div id="videos-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: CONQUISTAS & GUIA DE BIOMECÂNICA VOCAL             -->
+        <!-- ========================================================= -->
+        <section id="view-achievements" class="hidden space-y-5 sm:space-y-6">
+            <!-- Badges Section -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-violet-500/30 space-y-4">
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-violet-400 font-bold">Sala de Troféus</span>
+                    <h2 class="font-display text-lg sm:text-2xl font-bold text-white mt-0.5">Emblemas de Domínio Vocal</h2>
+                </div>
+                <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Biomechanical Troubleshooting Guide -->
+            <div class="cyber-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
+                <h2 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-stethoscope text-emerald-400"></i>
+                    Protocolo Rápido de Saúde & Ajuste Biomecânico
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Afinação caindo nos agudos?</span>
+                        </div>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            <strong>Causa:</strong> Vogal aberta cedo demais antes da passagem (<em>passaggio</em>) ou perda de ancoragem costal.
+                        </p>
+                        <p class="text-xs text-emerald-400 leading-relaxed">
+                            <strong>Ajuste:</strong> Feche discretamente a vogal (direcione o "A" para "Ó/Ô" coberto) e ative o <em>twang</em> faríngeo antes de atacar a nota.
+                        </p>
+                    </div>
+
+                    <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center gap-2 text-rose-400 font-bold text-sm">
+                            <i class="fa-solid fa-ban"></i>
+                            <span>Raspagem ou coceira durante o Drive?</span>
+                        </div>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            <strong>Causa:</strong> Atrito direto nas pregas vocais verdadeiras por excesso de ar ou falta de fechamento limpo prévio.
+                        </p>
+                        <p class="text-xs text-emerald-400 leading-relaxed">
+                            <strong>Ajuste:</strong> Pare o drive imediatamente. Faça 30s de vibração de lábios ou <em>humming</em> e retome partindo sempre da nota limpa.
+                        </p>
+                    </div>
+
+                    <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+                            <i class="fa-solid fa-wave-square"></i>
+                            <span>Vibrato travado ou rápido demais?</span>
+                        </div>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            <strong>Causa:</strong> Rigidez na base da língua, mandíbula presa ou tentativa de forçar oscilação com o abdômen.
+                        </p>
+                        <p class="text-xs text-emerald-400 leading-relaxed">
+                            <strong>Ajuste:</strong> Sustente nota reta em volume médio com língua relaxada e fluxo contínuo; deixe o vibrato surgir nos últimos tempos.
+                        </p>
+                    </div>
+
+                    <div class="bg-forge-950/90 border border-white/10 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                            <i class="fa-solid fa-heart-pulse"></i>
+                            <span>Teste de Integridade Pós-Treino</span>
+                        </div>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            Emita um falsete leve em "U" agudo bem baixinho (<em>pianissimo</em>) ao fim do treino. Se soar limpo e sem falhas de ar, suas pregas estão íntegras.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-white/5 py-4 px-4 text-center text-[11px] text-zinc-500">
+        <p>VOCAL FORGE // Progresso, checklist semanal e vídeos salvos localmente neste dispositivo (100% Offline).</p>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. DATA: SCHEDULE, CURATED VIDEOS & GAMIFICATION BADGES
+        // =========================================================================
+        const DEFAULT_SCHEDULE = [
+            {
+                id: 'seg',
+                dayName: 'Segunda-feira',
+                duration: '25–30 min',
+                tag: 'SOVTE & Aula',
+                tagColor: 'emerald',
+                focus: 'Aquecimento fisiológico e alinhamento técnico pós-aula',
+                tasks: [
+                    { id: 'seg-1', xp: 25, text: '5 min: SOVTE (vibração de lábios/língua ou "V/Z") em escalas de 5 notas sem empurrar.' },
+                    { id: 'seg-2', xp: 30, text: '10 min: Escalas suaves em "mum" ou "gug" mantendo laringe estável e língua solta na passagem.' },
+                    { id: 'seg-3', xp: 30, text: '10 min: Revisão prática dos ajustes trabalhados na aula com a prof. Paula Caju.' }
+                ]
+            },
+            {
+                id: 'ter',
+                dayName: 'Terça-feira',
+                duration: '25 min',
+                tag: 'Passagem & Belting',
+                tagColor: 'amber',
+                focus: 'Controle de vogal fechada, Cry e projeção com Twang',
+                tasks: [
+                    { id: 'ter-1', xp: 25, text: '5 min: SOVTE preparatório equilibrando fluxo de ar e fechamento glótico.' },
+                    { id: 'ter-2', xp: 35, text: '12 min: Cry leve e Twang em vogais "i/ê" subindo para o passaggio sem abrir o "a" cedo demais.' },
+                    { id: 'ter-3', xp: 30, text: '8 min: Sustentação controlada em intensidade média-alta monitorando precisão da afinação.' }
+                ]
+            },
+            {
+                id: 'qua',
+                dayName: 'Quarta-feira',
+                duration: '20–25 min',
+                tag: 'Drives Saudáveis',
+                tagColor: 'rose',
+                focus: 'Distorção supraglótica limpa (Pregas Falsas / Fry conectado)',
+                tasks: [
+                    { id: 'qua-1', xp: 25, text: '5 min: SOVTE para garantir pregas vocais livres de muco ou tensão.' },
+                    { id: 'qua-2', xp: 40, text: '12 min: Regra da Nota Limpa — emitir nota afinada e apoiada primeiro, adicionar drive por 1–2s.' },
+                    { id: 'qua-3', xp: 25, text: '5 min: Retorno imediato à nota limpa e humming suave para descompressão.' }
+                ]
+            },
+            {
+                id: 'qui',
+                dayName: 'Quinta-feira',
+                duration: '25 min',
+                tag: 'Vibrato & Controle',
+                tagColor: 'indigo',
+                focus: 'Soltura cervical/lingual e oscilação neuromotora livre',
+                tasks: [
+                    { id: 'qui-1', xp: 25, text: '5 min: SOVTE em registro médio com foco em fluxo de ar contínuo.' },
+                    { id: 'qui-2', xp: 35, text: '12 min: Emissão sustentada de 4 a 6 tempos com mandíbula solta (sem balançar o queixo).' },
+                    { id: 'qui-3', xp: 30, text: '8 min: Transição de nota reta para vibrato natural nos últimos 2 tempos da frase.' }
+                ]
+            },
+            {
+                id: 'sex',
+                dayName: 'Sexta-feira',
+                duration: '20–25 min',
+                tag: 'Repertório Vivo',
+                tagColor: 'amber',
+                focus: 'Aplicação em frases-chave de Lose Control / War Machine',
+                tasks: [
+                    { id: 'sex-1', xp: 25, text: '5 min: SOVTE de ativação rápida.' },
+                    { id: 'sex-2', xp: 40, text: '15 min: Aplicar ajuste de vogal fechada, cry e drive pontual nas frases mais agudas.' },
+                    { id: 'sex-3', xp: 25, text: '5 min: Desaquecimento vocal com humming descendente leve.' }
+                ]
+            },
+            {
+                id: 'sab',
+                dayName: 'Sábado',
+                duration: '20 min',
+                tag: 'Leveza & Agilidade',
+                tagColor: 'emerald',
+                focus: 'Recuperação muscular e transição suave entre registros',
+                tasks: [
+                    { id: 'sab-1', xp: 30, text: '10 min: SOVTE suave e vocalizes descendentes do falsete para voz mista sem quebra.' },
+                    { id: 'sab-2', xp: 30, text: '10 min: Melismas e agilidade leve em volume moderado, sem carga pesada de belting.' }
+                ]
+            },
+            {
+                id: 'dom',
+                dayName: 'Domingo',
+                duration: '15–20 min',
+                tag: 'Reset & Avaliação',
+                tagColor: 'zinc',
+                focus: 'Hidratação sonora e validação do Checklist Semanal',
+                tasks: [
+                    { id: 'dom-1', xp: 25, text: '10 min: Humming leve de hidratação sonora (ou pausa vocal completa se houver fadiga).' },
+                    { id: 'dom-2', xp: 25, text: '5 min: Preencher o Checklist de Prontidão para decidir se avança de semana.' }
+                ]
+            }
+        ];
+
+        const CURATED_VIDEOS = [
+            {
+                id: 'v1',
+                category: 'drives',
+                title: 'Aprenda a fazer Drives Vocais com Ariel Coelho',
+                channel: 'Pra Cantar / Prof. Ariel Coelho',
+                url: 'https://www.youtube.com/watch?v=LucX98vxjKY',
+                duration: '35:54',
+                note: 'Aula completa sobre anatomia do vocal fry, pregas vestibulares (falsas) e drive ariepiglótico partindo da nota limpa.'
+            },
+            {
+                id: 'v2',
+                category: 'drives',
+                title: 'Drives Vocais: Verificações Laringológicas – Parte 1',
+                channel: 'Ariel Coelho',
+                url: 'https://www.youtube.com/watch?v=EfpEyi9zwWk',
+                duration: '02:49',
+                note: 'Imagens reais de exame laringoscópico mostrando o que vibra acima da glote sem lesionar as pregas verdadeiras.'
+            },
+            {
+                id: 'v3',
+                category: 'drives',
+                title: 'How to Scream, Add Distortion & Sing Aggressively WITHOUT Hurting Your Voice',
+                channel: 'Chris Liepe',
+                url: 'https://www.youtube.com/watch?v=wOueNQy6MZk',
+                duration: '16:49',
+                note: 'Ideal para rock/soul: dissocia fechamento glótico limpo, fluxo de ar e distorção supraglótica em 3 etapas.'
+            },
+            {
+                id: 'v4',
+                category: 'belting',
+                title: '10 Professores de Canto Explicam Voz Mista e Belting',
+                channel: 'Daniel Lotoy',
+                url: 'https://www.youtube.com/watch?v=f4QFplUB4vE',
+                duration: '18:20',
+                note: 'Consolida ajuste muscular (TA/CT) versus filtro acústico (vogais e twang) sem dogmas.'
+            },
+            {
+                id: 'v5',
+                category: 'belting',
+                title: 'How to Get a Thicker, Beefier Mixed Voice (3 Steps)',
+                channel: 'Chris Liepe',
+                url: 'https://www.youtube.com/watch?v=cH6hj9uLYwE',
+                duration: '18:09',
+                note: 'Excelente para vozes masculinas encorparem a região médio-aguda sem empurrar o peito nem perder afinação.'
+            },
+            {
+                id: 'v6',
+                category: 'belting',
+                title: 'Belting Techniques – Voice Tutorial (Open Throat)',
+                channel: 'Ken Tamplin Vocal Academy',
+                url: 'https://www.youtube.com/watch?v=kj8No1P3zl4',
+                duration: '12:15',
+                note: 'Ancoragem costal e modificação vocálica para sustentar notas agudas intensas com resistência.'
+            },
+            {
+                id: 'v7',
+                category: 'vibrato',
+                title: 'Como Controlar o Vibrato?',
+                channel: 'Studio Vocal Marcio Markkx',
+                url: 'https://www.youtube.com/watch?v=GDNgcGvWnI8',
+                duration: '08:53',
+                note: 'Diferencia oscilação natural de tensão laríngea com exercícios práticos de regularidade.'
+            },
+            {
+                id: 'v8',
+                category: 'vibrato',
+                title: 'Quais Tipos de Vibrato Existem?',
+                channel: 'Studio Vocal Marcio Markkx',
+                url: 'https://www.youtube.com/watch?v=69gKR18Q_Gg',
+                duration: '05:51',
+                note: 'Diagnostica se o vibrato está travado, lento por falta de apoio ou rápido por excesso de constrição.'
+            },
+            {
+                id: 'v9',
+                category: 'vibrato',
+                title: 'How to Start to Find Your Vibrato',
+                channel: 'Chris Liepe',
+                url: 'https://www.youtube.com/watch?v=fKVOK7Nimtw',
+                duration: '14:10',
+                note: 'Liberação de constrições na base da língua e mandíbula que travam a oscilação no fim das frases.'
+            },
+            {
+                id: 'v10',
+                category: 'sovte',
+                title: 'Procurando o Vocal Twang?',
+                channel: 'Studio Vocal Marcio Markkx',
+                url: 'https://www.youtube.com/watch?v=Ktv4RDjaJRQ',
+                duration: '04:00',
+                note: 'Passo a passo para ativar o estreitamento ariepiglótico saudável (brilho) que protege as pregas nos agudos.'
+            }
+        ];
+
+        const BADGES_CONFIG = [
+            { id: 'b1', icon: 'fa-wind', title: 'Mestre do SOVTE', desc: 'Complete 3 tarefas de aquecimento', check: (s) => countTasksByPrefix(s, '-1') >= 3 },
+            { id: 'b2', icon: 'fa-bolt', title: 'Arquiteto do Belting', desc: 'Conclua o treino de Terça-feira', check: (s) => isDayComplete(s, 'ter') },
+            { id: 'b3', icon: 'fa-fire', title: 'Drive Blindado', desc: 'Conclua o treino de Quarta sem aperto', check: (s) => isDayComplete(s, 'qua') },
+            { id: 'b4', icon: 'fa-wave-square', title: 'Onda Livre', desc: 'Conclua o treino de Vibrato de Quinta', check: (s) => isDayComplete(s, 'qui') },
+            { id: 'b5', icon: 'fa-youtube', title: 'Pesquisador Vocal', desc: 'Marque 3 vídeos como estudados', check: (s) => (s.watchedVideos || []).length >= 3 },
+            { id: 'b6', icon: 'fa-trophy', title: 'Semana Evoluída', desc: 'Avance para a Semana 2 ou superior', check: (s) => s.currentWeek >= 2 },
+            { id: 'b7', icon: 'fa-stopwatch', title: 'Foco Cirúrgico', desc: 'Complete 1 bloco no cronômetro', check: (s) => (s.timersFinished || 0) >= 1 },
+            { id: 'b8', icon: 'fa-crown', title: 'Domínio de Palco', desc: 'Alcance 500 XP acumulados', check: (s) => s.xp >= 500 }
+        ];
+
+        const RANK_TITLES = [
+            { minLvl: 1, title: 'Aprendiz de Ressonância' },
+            { minLvl: 2, title: 'Explorador do Passaggio' },
+            { minLvl: 3, title: 'Estrategista de Twang & Mix' },
+            { minLvl: 4, title: 'Forjador de Belting & Drives' },
+            { minLvl: 5, title: 'Mestre de Performance Vocal' }
+        ];
+
+        // =========================================================================
+        // 2. STATE & PERSISTENCE (100% OFFLINE LOCALSTORAGE)
+        // =========================================================================
+        const STORAGE_KEY = 'vocal_forge_gamified_v2';
+
+        let appState = {
+            xp: 0,
+            currentWeek: 1,
+            completedTasks: {},
+            gateChecks: [false, false, false],
+            history: [],
+            customVideos: [],
+            watchedVideos: [],
+            timersFinished: 0
+        };
+
+        let activeDayFilter = 'all';
+        let activeVideoFilter = 'all';
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appState = { ...appState, ...JSON.parse(raw) };
+                }
+            } catch (e) {
+                console.warn('Storage read error:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Storage write error:', e);
+            }
+            updateHUD();
+        }
+
+        function countTasksByPrefix(state, suffix) {
+            return Object.keys(state.completedTasks).filter(k => k.endsWith(suffix) && state.completedTasks[k]).length;
+        }
+
+        function isDayComplete(state, dayId) {
+            const day = DEFAULT_SCHEDULE.find(d => d.id === dayId);
+            return day && day.tasks.every(t => state.completedTasks[t.id]);
+        }
+
+        // =========================================================================
+        // 3. GAMIFICATION HUD, XP POPUPS & SYNTH SOUND EFFECTS
+        // =========================================================================
+        function grantXP(amount, originEl = null) {
+            const prevLevel = Math.floor(appState.xp / 250) + 1;
+            appState.xp = Math.max(0, appState.xp + amount);
+            const newLevel = Math.floor(appState.xp / 250) + 1;
+
+            if (amount > 0) {
+                playSfx('xp');
+                spawnFloatingXP(`+${amount} XP`, originEl);
+            }
+
+            if (newLevel > prevLevel) {
+                setTimeout(() => {
+                    playSfx('levelup');
+                    showToast(`LEVEL UP! Nível ${newLevel}`, `Você desbloqueou um novo patamar técnico: ${getRankTitle(newLevel)}!`, 'cyan');
+                }, 300);
+            }
+            saveState();
+        }
+
+        function getRankTitle(level) {
+            let title = RANK_TITLES[0].title;
+            RANK_TITLES.forEach(r => { if (level >= r.minLvl) title = r.title; });
+            return title;
+        }
+
+        function updateHUD() {
+            const level = Math.floor(appState.xp / 250) + 1;
+            const xpInCurrentLevel = appState.xp % 250;
+            const pct = Math.round((xpInCurrentLevel / 250) * 100);
+
+            document.getElementById('hud-level-badge').textContent = `LVL ${level}`;
+            document.getElementById('hud-rank-title').textContent = `${getRankTitle(level)} • Ciclo Semana ${appState.currentWeek}`;
+            document.getElementById('hud-xp-text').textContent = `${xpInCurrentLevel}/250 XP (${appState.xp})`;
+            document.getElementById('hud-xp-fill').style.width = `${pct}%`;
+            document.getElementById('current-week-display').textContent = `SEM ${appState.currentWeek}`;
+            document.getElementById('week-heading-num').textContent = `Semana ${appState.currentWeek}`;
+
+            renderBadges();
+        }
+
+        function spawnFloatingXP(text, targetEl) {
+            const fxLayer = document.getElementById('fx-layer');
+            const el = document.createElement('div');
+            el.className = 'xp-float fixed font-mono font-extrabold text-sm text-amber-400 drop-shadow-[0_2px_10px_rgba(245,158,11,0.8)]';
+            el.textContent = text;
+
+            if (targetEl && targetEl.getBoundingClientRect) {
+                const rect = targetEl.getBoundingClientRect();
+                el.style.left = `${Math.min(window.innerWidth - 90, Math.max(20, rect.left + rect.width / 2 - 25))}px`;
+                el.style.top = `${Math.max(70, rect.top - 10)}px`;
+            } else {
+                el.style.left = '50%';
+                el.style.top = '18%';
+            }
+
+            fxLayer.appendChild(el);
+            setTimeout(() => el.remove(), 1100);
+        }
+
+        function playSfx(type) {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    const synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.3 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                    const now = Tone.now();
+
+                    if (type === 'xp') {
+                        synth.triggerAttackRelease('E5', '16n', now);
+                        synth.triggerAttackRelease('B5', '16n', now + 0.07);
+                    } else if (type === 'levelup') {
+                        synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                        synth.triggerAttackRelease(['D5', 'F#5', 'A5'], '8n', now + 0.14);
+                        synth.triggerAttackRelease(['E5', 'G#5', 'B5', 'E6'], '4n', now + 0.28);
+                    } else if (type === 'timer') {
+                        synth.triggerAttackRelease('G5', '8n', now);
+                        synth.triggerAttackRelease('C6', '4n', now + 0.16);
+                    }
+                    return;
+                }
+                // Pure Native Web Audio API Fallback (100% offline even without CDN scripts)
+                playNativeTone(type === 'timer' ? 880 : 659.25, 0.22);
+            } catch (e) { /* Audio blocked before user gesture */ }
+        }
+
+        let nativeAudioCtx = null;
+        function playNativeTone(freq, duration = 0.45) {
+            try {
+                if (!nativeAudioCtx) nativeAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (nativeAudioCtx.state === 'suspended') nativeAudioCtx.resume();
+                const osc = nativeAudioCtx.createOscillator();
+                const gain = nativeAudioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, nativeAudioCtx.currentTime);
+                gain.gain.setValueAtTime(0.18, nativeAudioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, nativeAudioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(nativeAudioCtx.destination);
+                osc.start();
+                osc.stop(nativeAudioCtx.currentTime + duration);
+            } catch (e) { /* Ignore if locked */ }
+        }
+
+        // =========================================================================
+        // 4. SCHEDULE & READINESS CHECKLIST RENDERING
+        // =========================================================================
+        function renderSchedule() {
+            const container = document.getElementById('schedule-cards-container');
+            container.innerHTML = '';
+
+            const tagStyles = {
+                emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                amber: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                rose: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+                indigo: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
+                zinc: 'bg-zinc-800 text-zinc-300 border-zinc-700'
+            };
+
+            DEFAULT_SCHEDULE.forEach(day => {
+                if (activeDayFilter !== 'all' && day.id !== activeDayFilter) return;
+
+                const totalDayTasks = day.tasks.length;
+                const doneDayTasks = day.tasks.filter(t => appState.completedTasks[t.id]).length;
+                const isDayDone = doneDayTasks === totalDayTasks;
+
+                const card = document.createElement('div');
+                card.className = `cyber-card rounded-2xl p-5 border transition-all duration-300 flex flex-col justify-between ${
+                    isDayDone ? 'border-emerald-500/50 bg-emerald-950/15' : 'border-white/10'
+                }`;
+
+                const tasksHtml = day.tasks.map(task => {
+                    const checked = !!appState.completedTasks[task.id];
+                    return `
+                        <label class="flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer select-none min-h-[48px] ${
+                            checked
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-zinc-400 line-through'
+                            : 'bg-forge-950/75 border-white/5 active:border-amber-500/40 text-zinc-200'
+                        }">
+                            <input type="checkbox"
+                                ${checked ? 'checked' : ''}
+                                onchange="toggleTask('${task.id}', ${task.xp}, this)"
+                                class="mt-0.5 w-5 h-5 rounded border-zinc-600 bg-forge-800 text-emerald-500 focus:ring-emerald-500/40 cursor-pointer shrink-0">
+                            <div class="flex-1 text-xs leading-relaxed">
+                                <span>${task.text}</span>
+                                <span class="ml-1.5 inline-block font-mono text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400">+${task.xp} XP</span>
+                            </div>
+                        </label>
+                    `;
+                }).join('');
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="font-display font-bold text-base text-white">${day.dayName}</h3>
+                                <span class="text-[11px] font-mono text-zinc-400 bg-forge-950 px-2 py-0.5 rounded-md border border-white/10">
+                                    <i class="fa-regular fa-clock mr-1 text-cyan-400"></i>${day.duration}
+                                </span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${tagStyles[day.tagColor]}">
+                                ${day.tag}
+                            </span>
+                        </div>
+                        <p class="text-xs text-zinc-400 mb-3">${day.focus}</p>
+                        <div class="space-y-2">
+                            ${tasksHtml}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                        <span class="text-xs font-mono ${isDayDone ? 'text-emerald-400 font-bold' : 'text-zinc-500'}">
+                            ${isDayDone ? '<i class="fa-solid fa-circle-check mr-1"></i>Missão Concluída' : `${doneDayTasks}/${totalDayTasks} blocos`}
+                        </span>
+                        <button onclick="toggleWholeDay('${day.id}', this)" class="min-h-[40px] text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer ${
+                            isDayDone
+                            ? 'bg-forge-800 text-zinc-300 active:bg-forge-700'
+                            : 'bg-amber-500/15 text-amber-400 active:bg-amber-500/30 border border-amber-500/30'
+                        }">
+                            ${isDayDone ? 'Desmarcar Dia' : 'Completar Dia'}
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+
+            updateProgressStats();
+        }
+
+        function toggleTask(taskId, xpValue, inputEl) {
+            const wasChecked = !!appState.completedTasks[taskId];
+            appState.completedTasks[taskId] = !wasChecked;
+            if (!wasChecked) {
+                grantXP(xpValue, inputEl);
+            } else {
+                grantXP(-xpValue, null);
+            }
+            saveState();
+            renderSchedule();
+        }
+
+        function toggleWholeDay(dayId, btnEl) {
+            const day = DEFAULT_SCHEDULE.find(d => d.id === dayId);
+            if (!day) return;
+            const allDone = day.tasks.every(t => appState.completedTasks[t.id]);
+            let gainedXP = 0;
+
+            day.tasks.forEach(t => {
+                if (!allDone && !appState.completedTasks[t.id]) {
+                    gainedXP += t.xp;
+                } else if (allDone && appState.completedTasks[t.id]) {
+                    gainedXP -= t.xp;
+                }
+                appState.completedTasks[t.id] = !allDone;
+            });
+
+            if (gainedXP !== 0) grantXP(gainedXP, btnEl);
+            saveState();
+            renderSchedule();
+        }
+
+        function filterDays(filter) {
+            activeDayFilter = filter;
+            document.querySelectorAll('.day-pill').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-forge-950 cursor-pointer';
+                } else {
+                    btn.className = 'day-pill shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-400 border border-white/10 cursor-pointer';
+                }
+            });
+            renderSchedule();
+        }
+
+        function updateProgressStats() {
+            let totalTasks = 0;
+            let completedCount = 0;
+            let completedDays = 0;
+
+            DEFAULT_SCHEDULE.forEach(day => {
+                const dayTotal = day.tasks.length;
+                const dayDone = day.tasks.filter(t => appState.completedTasks[t.id]).length;
+                totalTasks += dayTotal;
+                completedCount += dayDone;
+                if (dayDone === dayTotal) completedDays++;
+            });
+
+            const pct = totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
+            document.getElementById('progress-percentage').textContent = `${pct}%`;
+            document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+            document.getElementById('days-completed-text').textContent = `${completedDays}/7 dias finalizados`;
+
+            document.getElementById('gate-check-1').checked = !!appState.gateChecks[0];
+            document.getElementById('gate-check-2').checked = !!appState.gateChecks[1];
+            document.getElementById('gate-check-3').checked = !!appState.gateChecks[2];
+
+            evaluateReadinessButton();
+        }
+
+        function updateReadinessState() {
+            appState.gateChecks = [
+                document.getElementById('gate-check-1').checked,
+                document.getElementById('gate-check-2').checked,
+                document.getElementById('gate-check-3').checked
+            ];
+            saveState();
+            evaluateReadinessButton();
+        }
+
+        function evaluateReadinessButton() {
+            const allGatesChecked = appState.gateChecks.every(Boolean);
+            const badge = document.getElementById('readiness-status-badge');
+            const btn = document.getElementById('btn-advance-week');
+            const icon = document.getElementById('advance-icon');
+            const text = document.getElementById('advance-text');
+
+            if (allGatesChecked) {
+                badge.textContent = 'PRONTO P/ AVANÇAR';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+                btn.className = 'flex-1 min-h-[46px] py-2.5 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer bg-gradient-to-r from-emerald-500 to-cyan-500 text-forge-950 shadow-lg shadow-emerald-500/25';
+                icon.className = 'fa-solid fa-rocket';
+                text.textContent = `Avançar p/ Semana ${appState.currentWeek + 1} (+100 XP)`;
+            } else {
+                badge.textContent = 'NÃO PRONTO';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+                btn.className = 'flex-1 min-h-[46px] py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer bg-forge-800 text-zinc-400 border border-white/10';
+                icon.className = 'fa-solid fa-lock';
+                text.textContent = 'Não Pronto (Marque acima)';
+            }
+        }
+
+        function advanceToNextWeek(event) {
+            if (!appState.gateChecks.every(Boolean)) {
+                showToast('Portal Bloqueado', 'Valide os 3 critérios de afinação, saúde nos drives e consistência antes de avançar para a próxima semana.', 'amber');
+                return;
+            }
+
+            const pct = document.getElementById('progress-percentage').textContent;
+            const today = new Date().toLocaleDateString('pt-BR');
+
+            appState.history.unshift({
+                week: appState.currentWeek,
+                date: today,
+                completion: pct,
+                status: 'Aprovado & Evoluído'
+            });
+
+            appState.currentWeek += 1;
+            appState.completedTasks = {};
+            appState.gateChecks = [false, false, false];
+            grantXP(100, event ? event.currentTarget : null);
+            saveState();
+            renderSchedule();
+            renderHistory();
+            showToast(`Semana ${appState.currentWeek} Desbloqueada!`, 'Bônus de +100 XP aplicado! Mantenha o foco na cobertura de vogais e SOVTE diário.', 'emerald');
+        }
+
+        function repeatCurrentWeek() {
+            const pct = document.getElementById('progress-percentage').textContent;
+            const today = new Date().toLocaleDateString('pt-BR');
+
+            appState.history.unshift({
+                week: appState.currentWeek,
+                date: today,
+                completion: pct,
+                status: 'Semana Reforçada (Consolidação)'
+            });
+
+            appState.completedTasks = {};
+            appState.gateChecks = [false, false, false];
+            saveState();
+            renderSchedule();
+            renderHistory();
+            showToast('Semana Reiniciada para Reforço', `Checklist zerado para você consolidar a Semana ${appState.currentWeek} com segurança.`, 'amber');
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('week-history-list');
+            if (!appState.history || appState.history.length === 0) {
+                list.innerHTML = '<p class="italic text-zinc-500">Nenhum ciclo registrado ainda. Conclua sua Semana 1 para registrar sua conquista!</p>';
+                return;
+            }
+
+            list.innerHTML = appState.history.map(item => `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-forge-950/90 border border-white/10 px-3.5 py-2.5 rounded-xl">
+                    <div class="flex items-center gap-2.5">
+                        <span class="font-mono font-bold text-amber-400">Semana ${item.week}</span>
+                        <span class="text-zinc-600">•</span>
+                        <span class="text-zinc-200">${item.status}</span>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono text-[11px]">
+                        <span class="text-emerald-400">${item.completion} concluído</span>
+                        <span class="text-zinc-500">${item.date}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistoryPrompt() {
+            appState.history = [];
+            saveState();
+            renderHistory();
+            showToast('Histórico Limpo', 'Os registros anteriores foram removidos.', 'zinc');
+        }
+
+        // =========================================================================
+        // 5. INTERACTIVE ACOUSTIC STUDIO (LIVE MIC ANALYZER + SYNTH PIANO)
+        // =========================================================================
+        let audioCtx = null;
+        let analyser = null;
+        let micStream = null;
+        let isMicActive = false;
+        let animFrameId = null;
+
+        async function toggleMicrophone() {
+            const btn = document.getElementById('btn-mic-toggle');
+            const statusText = document.getElementById('mic-status-text');
+
+            if (isMicActive) {
+                isMicActive = false;
+                if (animFrameId) cancelAnimationFrame(animFrameId);
+                if (micStream) micStream.getTracks().forEach(t => t.stop());
+                btn.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Ativar Analisador Mic</span>';
+                btn.className = 'min-h-[48px] px-4 py-3 rounded-2xl bg-cyan-500 active:bg-cyan-400 text-forge-950 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-cyan-500/20 shrink-0';
+                statusText.textContent = 'MIC DESLIGADO';
+                statusText.className = 'text-zinc-500';
+                document.getElementById('live-note-display').textContent = '--';
+                document.getElementById('live-freq-display').textContent = '0 Hz';
+                document.getElementById('live-volume-bar').style.width = '0%';
+                return;
+            }
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showToast('Microfone Indisponível', 'Abra o arquivo via HTTPS ou navegador compatível (Chrome/Safari) para usar o microfone.', 'amber');
+                    return;
+                }
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') await audioCtx.resume();
+                const source = audioCtx.createMediaStreamSource(micStream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 2048;
+                source.connect(analyser);
+
+                isMicActive = true;
+                btn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Desligar Mic</span>';
+                btn.className = 'min-h-[48px] px-4 py-3 rounded-2xl bg-rose-500 active:bg-rose-400 text-white font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer shrink-0';
+                statusText.textContent = 'CAPTANDO EM TEMPO REAL';
+                statusText.className = 'text-emerald-400 font-bold';
+
+                drawVisualizer();
+            } catch (err) {
+                showToast('Permissão de Microfone', 'Permita o acesso ao microfone no navegador do celular para ver sua onda vocal.', 'rose');
+            }
+        }
+
+        function drawVisualizer() {
+            if (!isMicActive || !analyser) return;
+
+            const canvas = document.getElementById('vocal-visualizer');
+            const ctx = canvas.getContext('2d');
+
+            const bufferLength = analyser.frequencyBinCount;
+            const timeData = new Uint8Array(bufferLength);
+            const freqData = new Uint8Array(bufferLength);
+
+            const renderLoop = () => {
+                if (!isMicActive) return;
+                animFrameId = requestAnimationFrame(renderLoop);
+
+                if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+                    canvas.width = canvas.clientWidth;
+                    canvas.height = canvas.clientHeight;
+                }
+
+                analyser.getByteTimeDomainData(timeData);
+                analyser.getByteFrequencyData(freqData);
+
+                let sumSquares = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    const norm = (timeData[i] - 128) / 128;
+                    sumSquares += norm * norm;
+                }
+                const rms = Math.sqrt(sumSquares / bufferLength);
+                const volPct = Math.min(100, Math.round(rms * 320));
+                document.getElementById('live-volume-bar').style.width = `${volPct}%`;
+
+                let statusLabel = 'Silêncio';
+                if (volPct >= 8 && volPct < 45) statusLabel = 'SOVTE / Suave';
+                else if (volPct >= 45 && volPct < 80) statusLabel = 'Voz Mista / Apoio';
+                else if (volPct >= 80) statusLabel = 'Projeção / Belting';
+
+                const mobLabel = document.getElementById('live-db-label');
+                const deskLabel = document.getElementById('live-db-label-desk');
+                if (mobLabel) mobLabel.textContent = statusLabel;
+                if (deskLabel) deskLabel.textContent = statusLabel;
+
+                if (rms > 0.015) {
+                    const freq = autoCorrelate(timeData, audioCtx.sampleRate);
+                    if (freq > 75 && freq < 1100) {
+                        const noteName = frequencyToNoteName(freq);
+                        document.getElementById('live-note-display').textContent = noteName;
+                        document.getElementById('live-freq-display').textContent = `${Math.round(freq)} Hz`;
+                    }
+                }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                const barCount = Math.max(24, Math.floor(canvas.width / 12));
+                const barWidth = canvas.width / barCount;
+                for (let i = 0; i < barCount; i++) {
+                    const val = freqData[i * 3] || 0;
+                    const barHeight = (val / 255) * (canvas.height * 0.85);
+                    ctx.fillStyle = `rgba(6, 182, 212, ${0.15 + (val / 255) * 0.45})`;
+                    ctx.fillRect(i * barWidth + 1.5, canvas.height - barHeight, Math.max(2, barWidth - 3), barHeight);
+                }
+
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#f59e0b';
+                ctx.beginPath();
+                const sliceWidth = canvas.width / bufferLength;
+                let x = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    const v = timeData[i] / 128.0;
+                    const y = (v * canvas.height) / 2;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                    x += sliceWidth;
+                }
+                ctx.stroke();
+            };
+
+            renderLoop();
+        }
+
+        function autoCorrelate(buf, sampleRate) {
+            const size = buf.length;
+            let rms = 0;
+            for (let i = 0; i < size; i++) {
+                const val = (buf[i] - 128) / 128;
+                rms += val * val;
+            }
+            rms = Math.sqrt(rms / size);
+            if (rms < 0.015) return -1;
+
+            let bestOffset = -1;
+            let bestCorrelation = 0;
+            let foundGoodCorrelation = false;
+            const maxSamples = Math.floor(size / 2);
+
+            for (let offset = 32; offset < maxSamples; offset++) {
+                let correlation = 0;
+                for (let i = 0; i < maxSamples; i++) {
+                    const v1 = (buf[i] - 128) / 128;
+                    const v2 = (buf[i + offset] - 128) / 128;
+                    correlation += Math.abs(v1 - v2);
+                }
+                correlation = 1 - (correlation / maxSamples);
+                if (correlation > 0.9 && correlation > bestCorrelation) {
+                    foundGoodCorrelation = true;
+                    bestCorrelation = correlation;
+                    bestOffset = offset;
+                } else if (foundGoodCorrelation) {
+                    return sampleRate / bestOffset;
+                }
+            }
+            return bestCorrelation > 0.9 ? sampleRate / bestOffset : -1;
+        }
+
+        function frequencyToNoteName(freq) {
+            const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+            const noteNum = 12 * (Math.log(freq / 440) / Math.log(2)) + 69;
+            const rounded = Math.round(noteNum);
+            const name = notes[rounded % 12];
+            const octave = Math.floor(rounded / 12) - 1;
+            return `${name}${octave}`;
+        }
+
+        // Piano Reference Strip with Native Web Audio Fallback for 100% Offline Mobile Use
+        const PIANO_NOTES = [
+            { note: 'C3', freq: 130.81, label: 'Dó 3', zone: 'Grave' },
+            { note: 'C#3', freq: 138.59, label: 'Dó# 3', zone: 'Grave', hiddenKey: true },
+            { note: 'D3', freq: 146.83, label: 'Ré 3', zone: 'Grave' },
+            { note: 'D#3', freq: 155.56, label: 'Ré# 3', zone: 'Grave', hiddenKey: true },
+            { note: 'E3', freq: 164.81, label: 'Mi 3', zone: 'Grave' },
+            { note: 'F3', freq: 174.61, label: 'Fá 3', zone: 'Médio' },
+            { note: 'F#3', freq: 185.00, label: 'Fá# 3', zone: 'Médio', hiddenKey: true },
+            { note: 'G3', freq: 196.00, label: 'Sol 3', zone: 'Médio' },
+            { note: 'G#3', freq: 207.65, label: 'Sol# 3', zone: 'Médio', hiddenKey: true },
+            { note: 'A3', freq: 220.00, label: 'Lá 3', zone: 'Médio' },
+            { note: 'A#3', freq: 233.08, label: 'Lá# 3', zone: 'Passaggio', hiddenKey: true },
+            { note: 'B3', freq: 246.94, label: 'Si 3', zone: 'Passaggio' },
+            { note: 'C4', freq: 261.63, label: 'Dó 4', zone: 'Passaggio' },
+            { note: 'C#4', freq: 277.18, label: 'Dó# 4', zone: 'Passaggio', hiddenKey: true },
+            { note: 'D4', freq: 293.66, label: 'Ré 4', zone: 'Passaggio' },
+            { note: 'D#4', freq: 311.13, label: 'Ré# 4', zone: 'Agudo', hiddenKey: true },
+            { note: 'E4', freq: 329.63, label: 'Mi 4', zone: 'Agudo' },
+            { note: 'F4', freq: 349.23, label: 'Fá 4', zone: 'Belting' },
+            { note: 'F#4', freq: 369.99, label: 'Fá# 4', zone: 'Belting', hiddenKey: true },
+            { note: 'G4', freq: 392.00, label: 'Sol 4', zone: 'Belting' }
+        ];
+
+        let pianoSynth = null;
+        let vocalizeTimeouts = [];
+        let isVocalizePlaying = false;
+
+        function initPiano() {
+            const container = document.getElementById('piano-keys-container');
+            container.innerHTML = PIANO_NOTES.filter(k => !k.hiddenKey).map(k => `
+                <button id="key-${k.note}" onclick="playReferenceNote('${k.note}')" class="piano-key min-h-[68px] bg-forge-900 active:bg-forge-800 border border-white/10 rounded-xl p-2 flex flex-col items-center justify-between gap-1 cursor-pointer select-none">
+                    <span class="font-mono font-extrabold text-sm text-white">${k.note}</span>
+                    <span class="text-[10px] text-zinc-400">${k.label}</span>
+                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-amber-400">${k.zone}</span>
+                </button>
+            `).join('');
+        }
+
+        function playReferenceNote(note, duration = '2n') {
+            const keyEl = document.getElementById(`key-${note}`);
+            if (keyEl) {
+                keyEl.classList.add('playing');
+                setTimeout(() => keyEl.classList.remove('playing'), 320);
+            }
+
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    if (!pianoSynth) {
+                        pianoSynth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'fatsine', count: 3, spread: 15 },
+                            envelope: { attack: 0.03, decay: 0.2, sustain: 0.4, release: 0.8 }
+                        }).toDestination();
+                        pianoSynth.volume.value = -6;
+                    }
+                    pianoSynth.triggerAttackRelease(note, duration);
+                    return;
+                }
+            } catch (e) { /* Fallback to native Web Audio */ }
+
+            const noteObj = PIANO_NOTES.find(n => n.note === note);
+            if (noteObj) playNativeTone(noteObj.freq, 0.55);
+        }
+
+        function playGuidedScale(rootNote) {
+            stopVocalizeSequence();
+            const scales = {
+                'C3': ['C3', 'D3', 'E3', 'F3', 'G3', 'F3', 'E3', 'D3', 'C3'],
+                'F3': ['F3', 'G3', 'A3', 'B3', 'C4', 'B3', 'A3', 'G3', 'F3'],
+                'A3': ['A3', 'B3', 'C4', 'D4', 'E4', 'D4', 'C4', 'B3', 'A3']
+            };
+            const seq = scales[rootNote] || scales['C3'];
+            seq.forEach((note, idx) => {
+                const t = setTimeout(() => playReferenceNote(note, '4n'), idx * 420);
+                vocalizeTimeouts.push(t);
+            });
+            showToast('Escala Guiada Iniciada', `Acompanhe com SOVTE ("V/Z") ou vogal fechada ("Ô/I") mantendo a laringe estável.`, 'cyan');
+        }
+
+        function stopVocalizeSequence() {
+            vocalizeTimeouts.forEach(id => clearTimeout(id));
+            vocalizeTimeouts = [];
+            isVocalizePlaying = false;
+            const stopBtn = document.getElementById('btn-stop-vocalize');
+            const banner = document.getElementById('vocalize-live-banner');
+            if (stopBtn) {
+                stopBtn.classList.add('hidden');
+                stopBtn.classList.remove('flex');
+            }
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function startFiveNoteVocalize(mode) {
+            stopVocalizeSequence();
+            isVocalizePlaying = true;
+
+            const stopBtn = document.getElementById('btn-stop-vocalize');
+            const banner = document.getElementById('vocalize-live-banner');
+            const titleEl = document.getElementById('vocalize-active-title');
+            const syllableEl = document.getElementById('vocalize-active-syllable');
+            const noteEl = document.getElementById('vocalize-active-note');
+
+            stopBtn.classList.remove('hidden');
+            stopBtn.classList.add('flex');
+            banner.classList.remove('hidden');
+
+            const modeConfigs = {
+                sovte: {
+                    name: 'SOVTE (5 Notas)',
+                    cue: 'Vibração de lábios/língua ou "Vvvv" contínuo sem empurrar o ar',
+                    maxRootIdx: 11 // C3 up to B3 (top note F#4)
+                },
+                mum: {
+                    name: 'Vocalize "MUM" (5 Notas)',
+                    cue: 'Cante "Mum - mum - mum - mum - mum" mantendo a laringe baixa e relaxada',
+                    maxRootIdx: 12 // C3 up to C4 (top note G4)
+                },
+                gug: {
+                    name: 'Vocalize "GUG" (5 Notas)',
+                    cue: 'Cante "Gug - gug - gug - gug - gug" com vogal "U" coberta na passagem',
+                    maxRootIdx: 12 // C3 up to C4 (top note G4)
+                },
+                cry: {
+                    name: 'Vocalize "NÊ / I" Cry (5 Notas)',
+                    cue: 'Cante "Nê - nê - nê - nê - nê" com leve choro (cry) e brilho de twang',
+                    maxRootIdx: 12
+                }
+            };
+
+            const cfg = modeConfigs[mode] || modeConfigs.sovte;
+            const stepMs = parseInt(document.getElementById('vocalize-tempo-select').value, 10) || 360;
+            // Major 5-note pattern in semitone offsets: 1 - 2 - 3 - 4 - 5 - 4 - 3 - 2 - 1
+            const pattern = [0, 2, 4, 5, 7, 5, 4, 2, 0];
+
+            let currentTime = 0;
+
+            for (let rootIdx = 0; rootIdx <= cfg.maxRootIdx; rootIdx++) {
+                const rootNoteObj = PIANO_NOTES[rootIdx];
+
+                // Play starting chord/reference cue before each ascending half-step
+                const cueTimeout = setTimeout(() => {
+                    if (!isVocalizePlaying) return;
+                    titleEl.textContent = `${cfg.name} • Tônica: ${rootNoteObj.note} (${rootNoteObj.label})`;
+                    syllableEl.textContent = cfg.cue;
+                    noteEl.textContent = `Base ${rootNoteObj.note}`;
+                    playReferenceNote(rootNoteObj.note, '8n');
+                }, currentTime);
+                vocalizeTimeouts.push(cueTimeout);
+
+                currentTime += stepMs * 1.4;
+
+                pattern.forEach((offset) => {
+                    const targetNoteObj = PIANO_NOTES[rootIdx + offset];
+                    if (!targetNoteObj) return;
+
+                    const noteTimeout = setTimeout(() => {
+                        if (!isVocalizePlaying) return;
+                        noteEl.textContent = targetNoteObj.note;
+                        playReferenceNote(targetNoteObj.note, '8n');
+                    }, currentTime);
+                    vocalizeTimeouts.push(noteTimeout);
+
+                    currentTime += stepMs;
+                });
+
+                // Brief breath pause before stepping up a semitone
+                currentTime += stepMs * 1.3;
+            }
+
+            const finishTimeout = setTimeout(() => {
+                if (!isVocalizePlaying) return;
+                stopVocalizeSequence();
+                grantXP(20, banner);
+                showToast('Sequência de 5 Notas Concluída!', `Você completou toda a progressão de ${cfg.name} (+20 XP).`, 'emerald');
+            }, currentTime);
+            vocalizeTimeouts.push(finishTimeout);
+        }
+
+        function playReferenceNote(note, duration = '2n') {
+            const keyEl = document.getElementById(`key-${note}`);
+            if (keyEl) {
+                keyEl.classList.add('playing');
+                setTimeout(() => keyEl.classList.remove('playing'), 350);
+            }
+
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    if (!pianoSynth) {
+                        pianoSynth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'fatsine', count: 3, spread: 15 },
+                            envelope: { attack: 0.03, decay: 0.2, sustain: 0.4, release: 0.8 }
+                        }).toDestination();
+                        pianoSynth.volume.value = -6;
+                    }
+                    pianoSynth.triggerAttackRelease(note, duration);
+                    return;
+                }
+            } catch (e) { /* Fallback to native Web Audio */ }
+
+            const noteObj = PIANO_NOTES.find(n => n.note === note);
+            if (noteObj) playNativeTone(noteObj.freq, 0.55);
+        }
+
+        function playGuidedScale(rootNote) {
+            const scales = {
+                'C3': ['C3', 'D3', 'E3', 'F3', 'G3', 'F3', 'E3', 'D3', 'C3'],
+                'F3': ['F3', 'G3', 'A3', 'B3', 'C4', 'B3', 'A3', 'G3', 'F3'],
+                'A3': ['A3', 'B3', 'C4', 'D4', 'E4', 'D4', 'C4', 'B3', 'A3']
+            };
+            const seq = scales[rootNote] || scales['C3'];
+            seq.forEach((note, idx) => {
+                setTimeout(() => playReferenceNote(note, '4n'), idx * 420);
+            });
+            showToast('Escala Guiada Iniciada', `Acompanhe com SOVTE ("V/Z") ou vogal fechada ("Ô/I") mantendo a laringe estável.`, 'cyan');
+        }
+
+        // =========================================================================
+        // 6. VIDEO LIBRARY RENDERING & XP TRACKING
+        // =========================================================================
+        function renderVideos() {
+            const grid = document.getElementById('videos-grid');
+            grid.innerHTML = '';
+
+            const allVideos = [...CURATED_VIDEOS, ...(appState.customVideos || [])];
+            const filtered = activeVideoFilter === 'all'
+                ? allVideos
+                : allVideos.filter(v => v.category === activeVideoFilter);
+
+            const catMeta = {
+                drives: { label: 'Drives Vocais', badge: 'bg-rose-500/15 text-rose-400 border-rose-500/30', icon: 'fa-fire' },
+                belting: { label: 'Belting & Passagem', badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30', icon: 'fa-bolt' },
+                vibrato: { label: 'Vibrato & Controle', badge: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30', icon: 'fa-wave-square' },
+                sovte: { label: 'SOVTE & Fisiologia', badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', icon: 'fa-wind' }
+            };
+
+            filtered.forEach(video => {
+                const meta = catMeta[video.category] || catMeta.belting;
+                const isCustom = video.id.startsWith('custom-');
+                const isWatched = (appState.watchedVideos || []).includes(video.id);
+
+                const card = document.createElement('div');
+                card.className = `cyber-card rounded-2xl p-5 border transition flex flex-col justify-between gap-4 ${
+                    isWatched ? 'border-emerald-500/40' : 'border-white/10 hover:border-white/20'
+                }`;
+
+                card.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${meta.badge}">
+                                <i class="fa-solid ${meta.icon} mr-1"></i>${meta.label}
+                            </span>
+                            <div class="flex items-center gap-2">
+                                ${video.duration ? `<span class="text-[11px] font-mono text-zinc-400 bg-forge-950 px-2 py-0.5 rounded border border-white/10">${video.duration}</span>` : ''}
+                                ${isCustom ? `<button onclick="deleteCustomVideo('${video.id}')" class="text-zinc-500 hover:text-rose-400 text-xs cursor-pointer" title="Excluir"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            </div>
+                        </div>
+                        <h3 class="font-display font-bold text-base text-white leading-snug">${video.title}</h3>
+                        <p class="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                            <span>${video.channel}</span>
+                        </p>
+                        <p class="text-xs text-zinc-300 bg-forge-950/90 border border-white/5 rounded-xl p-3 leading-relaxed">
+                            <strong class="text-zinc-100">Foco técnico:</strong> ${video.note}
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <a href="${video.url}" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[44px] py-2.5 px-3 rounded-xl bg-rose-600 active:bg-rose-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-rose-600/20">
+                            <i class="fa-brands fa-youtube text-sm"></i>
+                            <span>Assistir Aula</span>
+                        </a>
+                        <button onclick="toggleVideoWatched('${video.id}', this)" class="min-h-[44px] py-2.5 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
+                            isWatched
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            : 'bg-forge-800 active:bg-forge-700 text-zinc-300 border border-white/10'
+                        }">
+                            <i class="fa-solid ${isWatched ? 'fa-check-double' : 'fa-check'}"></i>
+                            <span>${isWatched ? 'Estudado' : '+30 XP'}</span>
+                        </button>
+                        <button onclick="copyVideoLink('${video.url}')" title="Copiar link" class="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-forge-800 active:bg-forge-700 text-zinc-300 border border-white/10 transition cursor-pointer flex items-center justify-center">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleVideoWatched(videoId, btnEl) {
+            if (!appState.watchedVideos) appState.watchedVideos = [];
+            const idx = appState.watchedVideos.indexOf(videoId);
+            if (idx === -1) {
+                appState.watchedVideos.push(videoId);
+                grantXP(30, btnEl);
+            } else {
+                appState.watchedVideos.splice(idx, 1);
+                grantXP(-30, null);
+            }
+            saveState();
+            renderVideos();
+        }
+
+        function filterVideos(cat) {
+            activeVideoFilter = cat;
+            document.querySelectorAll('.vcat-btn').forEach(btn => {
+                if (btn.dataset.vcat === cat) {
+                    btn.className = 'vcat-btn shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-forge-950 cursor-pointer';
+                } else {
+                    btn.className = 'vcat-btn shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-forge-900 text-zinc-300 border border-white/10 cursor-pointer';
+                }
+            });
+            renderVideos();
+        }
+
+        function toggleAddVideoForm() {
+            document.getElementById('add-video-form').classList.toggle('hidden');
+        }
+
+        function saveCustomVideo() {
+            const title = document.getElementById('new-video-title').value.trim();
+            const category = document.getElementById('new-video-category').value;
+            const channel = document.getElementById('new-video-channel').value.trim() || 'Referência Pessoal';
+            const url = document.getElementById('new-video-url').value.trim();
+            const note = document.getElementById('new-video-note').value.trim() || 'Estudo prático de técnica vocal.';
+
+            if (!title || !url) {
+                showToast('Campos Obrigatórios', 'Informe o título e a URL do vídeo.', 'rose');
+                return;
+            }
+
+            appState.customVideos.unshift({
+                id: 'custom-' + Date.now(),
+                category,
+                title,
+                channel,
+                url,
+                note
+            });
+
+            saveState();
+            renderVideos();
+            toggleAddVideoForm();
+            document.getElementById('new-video-title').value = '';
+            document.getElementById('new-video-channel').value = '';
+            document.getElementById('new-video-url').value = '';
+            document.getElementById('new-video-note').value = '';
+            showToast('Vídeo Salvo Offline', 'Aula adicionada à sua biblioteca local.', 'emerald');
+        }
+
+        function deleteCustomVideo(id) {
+            appState.customVideos = appState.customVideos.filter(v => v.id !== id);
+            saveState();
+            renderVideos();
+            showToast('Vídeo Removido', 'O item personalizado foi excluído.', 'zinc');
+        }
+
+        function copyVideoLink(url) {
+            const temp = document.createElement('input');
+            temp.value = url;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Link Copiado', 'Endereço do YouTube copiado.', 'emerald');
+        }
+
+        // =========================================================================
+        // 7. BADGES & ACHIEVEMENTS RENDERING
+        // =========================================================================
+        function renderBadges() {
+            const grid = document.getElementById('badges-grid');
+            if (!grid) return;
+            grid.innerHTML = BADGES_CONFIG.map(b => {
+                const unlocked = b.check(appState);
+                return `
+                    <div class="rounded-2xl p-3.5 border transition flex flex-col items-center text-center gap-2 ${
+                        unlocked
+                        ? 'bg-gradient-to-b from-violet-500/20 to-forge-950 border-violet-500/40 text-white'
+                        : 'bg-forge-950/70 border-white/5 text-zinc-500 opacity-65'
+                    }">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-lg ${
+                            unlocked ? 'bg-violet-500/25 text-amber-400 shadow-lg shadow-violet-500/20' : 'bg-forge-900 text-zinc-600'
+                        }">
+                            <i class="fa-solid ${b.icon}"></i>
+                        </div>
+                        <h4 class="font-display font-bold text-xs leading-tight">${b.title}</h4>
+                        <p class="text-[11px] leading-snug text-zinc-400">${b.desc}</p>
+                        <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full ${
+                            unlocked ? 'bg-emerald-500/15 text-emerald-400' : 'bg-forge-900 text-zinc-500'
+                        }">
+                            ${unlocked ? 'Desbloqueado' : 'Bloqueado'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 8. NAVIGATION (DESKTOP + MOBILE BOTTOM BAR) & PRACTICE TIMER
+        // =========================================================================
+        function switchTab(tabName) {
+            ['schedule', 'studio', 'videos', 'achievements'].forEach(name => {
+                const section = document.getElementById(`view-${name}`);
+                const deskBtn = document.getElementById(`tab-btn-${name}`);
+                const mobBtn = document.getElementById(`mob-tab-${name}`);
+
+                if (name === tabName) {
+                    section.classList.remove('hidden');
+                    if (deskBtn) {
+                        deskBtn.className = 'tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer bg-gradient-to-r from-amber-500 to-orange-500 text-forge-950 shadow-lg shadow-amber-500/20';
+                    }
+                    if (mobBtn) {
+                        mobBtn.className = 'mob-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-400 bg-amber-500/15 transition';
+                    }
+                } else {
+                    section.classList.add('hidden');
+                    if (deskBtn) {
+                        deskBtn.className = 'tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer bg-forge-900 text-zinc-400 hover:text-white border border-white/5';
+                    }
+                    if (mobBtn) {
+                        mobBtn.className = 'mob-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-zinc-400 transition';
+                    }
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openMobileHelpModal() {
+            document.getElementById('mobile-help-modal').classList.remove('hidden');
+        }
+
+        function closeMobileHelpModal() {
+            document.getElementById('mobile-help-modal').classList.add('hidden');
+        }
+
+        function exportProgressCode() {
+            try {
+                const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(appState))));
+                const temp = document.createElement('textarea');
+                temp.value = encoded;
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showToast('Backup Copiado!', 'Cole esse código no outro aparelho (PC ou Celular) para sincronizar seu XP.', 'emerald');
+            } catch (e) {
+                showToast('Erro ao Exportar', 'Não foi possível gerar o código de backup.', 'rose');
+            }
+        }
+
+        function toggleImportBox() {
+            document.getElementById('import-backup-box').classList.toggle('hidden');
+        }
+
+        function importProgressCode() {
+            try {
+                const raw = document.getElementById('import-backup-input').value.trim();
+                if (!raw) return;
+                const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+                if (typeof decoded.xp === 'number' && typeof decoded.currentWeek === 'number') {
+                    appState = { ...appState, ...decoded };
+                    saveState();
+                    renderSchedule();
+                    renderHistory();
+                    renderVideos();
+                    closeMobileHelpModal();
+                    showToast('Progresso Sincronizado!', `Semana ${appState.currentWeek} e ${appState.xp} XP restaurados neste aparelho.`, 'emerald');
+                }
+            } catch (e) {
+                showToast('Código Inválido', 'Verifique se você copiou o código completo de backup.', 'rose');
+            }
+        }
+
+        // Practice Block Timer State & Controls
+        let timerInitialSeconds = 300;
+        let timerSeconds = 300;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        function formatTime(secs) {
+            const m = Math.floor(secs / 60).toString().padStart(2, '0');
+            const s = (secs % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function setTimer(minutes, label) {
+            stopTimerInterval();
+            timerInitialSeconds = minutes * 60;
+            timerSeconds = timerInitialSeconds;
+            document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+            document.getElementById('timer-label').textContent = `Bloco ativo: ${label} (${minutes} min)`;
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                stopTimerInterval();
+            } else {
+                startTimerInterval();
+            }
+        }
+
+        function resetTimer() {
+            stopTimerInterval();
+            timerSeconds = timerInitialSeconds;
+            document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+        }
+
+        function startTimerInterval() {
+            if (timerSeconds <= 0) timerSeconds = timerInitialSeconds;
+            isTimerRunning = true;
+            const btn = document.getElementById('btn-timer-toggle');
+            btn.innerHTML = '<i class="fa-solid fa-pause"></i><span>Pausar</span>';
+            btn.className = 'flex-1 sm:flex-none min-h-[44px] px-4 py-2 rounded-xl bg-amber-500 active:bg-amber-400 text-forge-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer';
+
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+                if (timerSeconds <= 0) {
+                    stopTimerInterval();
+                    playSfx('timer');
+                    appState.timersFinished = (appState.timersFinished || 0) + 1;
+                    grantXP(40, document.getElementById('timer-display'));
+                    showToast('Bloco Concluído! +40 XP', 'Excelente disciplina! Hidrate-se e cheque seu conforto laríngeo.', 'emerald');
+                }
+            }, 1000);
+        }
+
+        function stopTimerInterval() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            const btn = document.getElementById('btn-timer-toggle');
+            btn.innerHTML = '<i class="fa-solid fa-play"></i><span>Iniciar</span>';
+            btn.className = 'flex-1 sm:flex-none min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500 active:bg-emerald-400 text-forge-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-lg shadow-emerald-500/20';
+        }
+
+        // =========================================================================
+        // 9. TOAST NOTIFICATIONS & OFFLINE DOWNLOAD
+        // =========================================================================
+        let toastTimeout = null;
+        function showToast(title, message, color = 'amber') {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-message').textContent = message;
+            toast.className = `fixed bottom-20 md:bottom-5 right-3.5 left-3.5 sm:left-auto sm:w-96 z-50 cyber-card border-l-4 border-${color}-500 rounded-2xl p-3.5 sm:p-4 shadow-2xl transition-all duration-300`;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(hideToast, 4500);
+        }
+
+        function hideToast() {
+            const toast = document.getElementById('toast-notification');
+            if (toast) toast.classList.add('hidden');
+        }
+
+        function downloadOfflineCopy() {
+            try {
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Vocal_Forge_Offline.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Arquivo Offline Gerado!', 'Salve o arquivo Vocal_Forge_Offline.html no celular ou PC para abrir sem internet.', 'emerald');
+            } catch (e) {
+                showToast('Aviso de Download', 'Use Ctrl+S / Salvar Página no navegador para guardar uma cópia offline.', 'amber');
+            }
+        }
+
+        // =========================================================================
+        // 10. INITIALIZATION
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateHUD();
+            renderSchedule();
+            renderHistory();
+            renderVideos();
+            initPiano();
+
+            const updateNetworkBadge = () => {
+                const badge = document.getElementById('offline-badge');
+                if (navigator.onLine) {
+                    badge.innerHTML = '<i class="fa-solid fa-bolt mr-1"></i>100% OFFLINE';
+                } else {
+                    badge.innerHTML = '<i class="fa-solid fa-plane mr-1"></i>MODO OFFLINE ATIVO';
+                }
+            };
+            window.addEventListener('online', updateNetworkBadge);
+            window.addEventListener('offline', updateNetworkBadge);
+            updateNetworkBadge();
+        });
+    </script>
+</body>
+</html>
