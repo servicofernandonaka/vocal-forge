@@ -186,6 +186,20 @@ s = sub(s, "                const htmlContent = '<!DOCTYPE html>\\n' + document.
 s = sub(s, '            toastTimeout = setTimeout(hideToast, 4500);',
         '            toastTimeout = setTimeout(hideToast, Math.max(4500, (title.length + message.length) * 55));')
 
+# 16. Cronômetro de Bloco: botões gerados a partir das etapas do dia mostrado
+a = s.index('                    <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">\n                        <button onclick="setTimer(5,')
+b = s.index('</div>', s.index("12m Drive</button>", a)) + len('</div>')
+s = s[:a] + ('                    <div class="w-full sm:w-auto">\n'
+             '                        <p id="timer-day" class="text-[10px] font-mono text-zinc-500 mb-1"></p>\n'
+             '                        <div id="timer-presets" class="flex flex-wrap gap-1.5"></div>\n'
+             '                    </div>') + s[b:]
+s = sub(s, '                        <p id="timer-label" class="text-xs text-zinc-400 truncate">Toque no tempo do bloco e inicie</p>',
+        '                        <p id="timer-label" class="text-xs text-zinc-400 truncate">Escolha uma etapa do dia e inicie</p>')
+s = sub(s, "                    showToast('Bloco Concluído! +40 XP', 'Excelente disciplina! Hidrate-se e cheque seu conforto laríngeo.', 'emerald');",
+        "                    onTimerBlockDone();")
+s = sub(s, "        function renderSchedule() {\n            const container = document.getElementById('schedule-cards-container');\n            container.innerHTML = '';\n",
+        "        function renderSchedule() {\n            const container = document.getElementById('schedule-cards-container');\n            container.innerHTML = '';\n            renderTimerPresets();\n")
+
 # sanidade: nada do código antigo deve sobrar
 for gone in ['Tone.', 'PIANO_NOTES', 'initPiano', 'autoCorrelate', 'drawVisualizer', 'cdn.tailwindcss', 'cdnjs', 'fonts.googleapis', 'live-db-label']:
     if gone in s:

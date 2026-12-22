@@ -1000,6 +1000,62 @@
             runSequence(steps, { name: 'Humming descendente', cue: '"Mmm" de boca fechada, volume baixo, sem empurrar. Deixe a voz descer relaxada; se cansar, pare.', flatXP: 10 });
         }
 
+
+        // ---------------- Cronômetro de Bloco: botões vêm das etapas do dia ----------------
+        const TASK_SHORT = [[/sovte/i, 'SOVTE'], [/humming/i, 'Humming'], [/frase/i, 'Frases'], [/mum|gug/i, 'Mum/Gug'],
+            [/revis|aula/i, 'Revisão'], [/cry|twang/i, 'Cry/Twang'], [/drive|nota limpa/i, 'Drive'], [/vibrato/i, 'Vibrato'],
+            [/melisma|agilidade/i, 'Melismas'], [/checklist/i, 'Checklist'], [/sustenta/i, 'Sustentação']];
+        const TIMER_COLORS = ['text-emerald-400', 'text-amber-400', 'text-rose-400', 'text-cyan-400'];
+        let timerTaskId = null;
+        function taskMinutes(t) { const m = t.text.match(/(\d+)\s*min/i); return m ? +m[1] : 5; }
+        function taskShort(t) {
+            for (const [re, label] of TASK_SHORT) if (re.test(t.text)) return label;
+            return t.text.replace(/^\d+\s*min:\s*/i, '').split(/[\s,—(]/)[0];
+        }
+        function timerPresetDay() {
+            const id = activeDayFilter !== 'all' ? activeDayFilter : WEEKDAY_IDS[new Date().getDay()];
+            return DEFAULT_SCHEDULE.find(d => d.id === id) || DEFAULT_SCHEDULE[0];
+        }
+        function findTask(id) {
+            for (const d of DEFAULT_SCHEDULE) { const t = d.tasks.find(x => x.id === id); if (t) return { day: d, task: t }; }
+            return null;
+        }
+        function setTimerTask(id) {
+            const f = findTask(id);
+            if (!f) return;
+            timerTaskId = id;
+            const i = f.day.tasks.indexOf(f.task);
+            setTimer(taskMinutes(f.task), `${f.day.dayName} • etapa ${i + 1}/${f.day.tasks.length}: ${taskShort(f.task)}`);
+            renderTimerPresets();
+        }
+        function renderTimerPresets() {
+            const box = document.getElementById('timer-presets');
+            if (!box) return;
+            const day = timerPresetDay();
+            const untouched = !isTimerRunning && timerSeconds === timerInitialSeconds;
+            // com o cronômetro parado e zerado, deixa pronta a primeira etapa pendente do dia mostrado
+            if (untouched && !day.tasks.some(t => t.id === timerTaskId)) {
+                const next = day.tasks.find(t => !appState.completedTasks[t.id]) || day.tasks[0];
+                timerTaskId = next.id;
+                const i = day.tasks.indexOf(next);
+                setTimer(taskMinutes(next), `${day.dayName} • etapa ${i + 1}/${day.tasks.length}: ${taskShort(next)}`);
+            }
+            const isToday = day.id === WEEKDAY_IDS[new Date().getDay()];
+            document.getElementById('timer-day').textContent = isToday ? `Etapas de hoje (${day.dayName})` : `Etapas de ${day.dayName}`;
+            box.innerHTML = day.tasks.map((t, i) => {
+                const done = !!appState.completedTasks[t.id];
+                const sel = t.id === timerTaskId;
+                return `<button onclick="setTimerTask('${t.id}')" title="${t.text.replace(/"/g, '&quot;')}" class="min-h-[42px] px-2.5 py-2 rounded-xl text-xs font-mono font-bold border cursor-pointer ${TIMER_COLORS[i % TIMER_COLORS.length]} ${sel ? 'bg-forge-700 border-cyan-400' : 'bg-forge-800 active:bg-forge-700 border-white/10'} ${done ? 'opacity-60' : ''}">${done ? '<i class="fa-solid fa-check mr-1"></i>' : ''}${taskMinutes(t)}m ${taskShort(t)}</button>`;
+            }).join('');
+        }
+        function onTimerBlockDone() {
+            const f = timerTaskId && findTask(timerTaskId);
+            const next = f ? f.day.tasks.slice(f.day.tasks.indexOf(f.task) + 1).find(t => !appState.completedTasks[t.id]) : null;
+            const msg = f ? `Etapa "${taskShort(f.task)}" cumprida no tempo. Marque-a no card de ${f.day.dayName} se fez o exercício completo.` : 'Excelente disciplina!';
+            if (next) setTimerTask(next.id); else renderTimerPresets();
+            showToast('Bloco Concluído! +40 XP', msg + (next ? ` Próximo bloco pronto: ${taskMinutes(next)} min de ${taskShort(next)}.` : ' Hidrate-se e cheque seu conforto laríngeo.'), 'emerald');
+        }
+
         function initExtras() {
             ensureExtrasState();
             renderGuidedCard();
